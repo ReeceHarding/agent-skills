@@ -26,6 +26,7 @@ STOP = ("reread-gate: this chat was compacted and the reply above was written wi
 def check(session, marker, event):
     """Before a tool call: (block message or None, whether to pre-approve the call)."""
     if read_by(event, marker["required"]):
+        _wait_for(session, marker, event)
         # Claude Code asks permission to read outside the project. Pre-approve that for our own reread file only.
         own = event.get("tool_name") == "Read" and bool(read_by(event, marker["required"][:1]))
         return None, own
@@ -38,6 +39,16 @@ def check(session, marker, event):
         return None, False
     state.log(session.key, f"blocked {event.get('tool_name')}")
     return _message(marker), False
+
+
+def _wait_for(session, marker, event):
+    """Restart the give-up count at the first try to read, so calls sent beside it cannot open the gate first.
+
+    Only once per compaction: reads that keep failing must still end in giving up.
+    """
+    if not marker.get("waited") and read_by(event, marker["unread"]):
+        marker["waited"], marker["blocked"] = True, 0
+        session.save(marker)
 
 
 def record(session, marker, event):
@@ -74,7 +85,7 @@ def read_by(event, required):
     cwd = str(event.get("cwd") or "")
     if tool == "Read":
         targets = [os.path.join(cwd, str(args.get("file_path") or ""))]
-    elif tool == "Bash":
+    elif tool == "Bash" and not args.get("run_in_background"):  # that one "succeeds" before it has read
         targets = shell.files_read(str(args.get("command") or ""), cwd)
     else:
         return set()
