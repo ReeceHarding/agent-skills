@@ -62,11 +62,11 @@ It costs tokens. After each compaction the reread file enters the context and st
 | Chat | Reread file | About |
 | --- | --- | --- |
 | Sample chat of 60 requests and 60 replies (`python3 scripts/demo_cost.py`) | 13,185 characters | 3,300 tokens |
-| Median of 458 compacted chats on one machine | 8,300 characters | 2,100 tokens |
-| 90th percentile of those | 20,900 characters | 5,200 tokens |
+| Median of 461 compacted chats on one machine | 8,300 characters | 2,100 tokens |
+| 90th percentile of those | 20,800 characters | 5,200 tokens |
 | Largest of those | 158,500 characters | 40,000 tokens |
 
-Tokens are estimated at 4 characters each. The 458 are the main-session transcripts with a compaction on that machine (one more could not be built), each measured once over the whole transcript. Your last 10 messages are never cut, so very long messages make a large file. Add the size of any extra files, a few hundred tokens of hook messages, and one or more extra turns.
+Tokens are estimated at 4 characters each. The 461 are the main-session transcripts with a compaction on that machine, each measured once over the whole transcript. Your last 10 messages are never cut, so very long messages make a large file. Add the size of any extra files, a few hundred tokens of hook messages, and one or more extra turns.
 
 ## What it does not do
 
