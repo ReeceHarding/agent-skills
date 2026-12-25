@@ -1,7 +1,10 @@
+import json
 import os
+import subprocess
+import sys
 import unittest
 
-from tests.support import SESSION, HookCase, user
+from tests.support import ROOT, SESSION, HookCase, user
 
 
 class Flow(HookCase):
@@ -56,6 +59,26 @@ class Flow(HookCase):
         self.read(self.report())
         self.assertEqual(self.edit().returncode, 2)
         self.assertEqual(self.call("Bash", {"command": "cat TODO.md"}).returncode, 0)
+        self.assertEqual(self.edit().returncode, 0)
+
+    def test_reads_that_finish_at_once_are_all_counted(self):
+        names = [f"note{n}.md" for n in range(8)]
+        for name in names:
+            open(os.path.join(self.dir, name), "w").close()
+        self.env["REREAD_GATE_FILES"] = os.pathsep.join(names)
+        self.compact()
+        paths = [self.report(), *(os.path.join(self.dir, name) for name in names)]
+        running = [subprocess.Popen([sys.executable, os.path.join(ROOT, "reread.py")], env=self.env,
+                                    stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                    text=True) for _ in paths]
+        for process, path in zip(running, paths):
+            process.stdin.write(json.dumps({"hook_event_name": "PostToolUse", "session_id": SESSION, "cwd": self.dir,
+                                            "transcript_path": self.transcript, "tool_name": "Read",
+                                            "tool_input": {"file_path": path}}))
+        for process in running:
+            process.stdin.close()  # all of them start reading the event together
+        for process in running:
+            process.wait(timeout=30)
         self.assertEqual(self.edit().returncode, 0)
 
 
