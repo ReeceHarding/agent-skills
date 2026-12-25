@@ -13,6 +13,8 @@ REPLIES_MAX = 4_000   # bytes of your newest replies
 OLDER_MAX = 6_000     # bytes of one-line summaries of older messages
 LINE_MAX = 100        # characters in one such line
 FILES_MAX = 20        # newest files listed
+PART_CHARS = 60_000   # characters in one part of the reread file, so one Read call returns it whole
+PART_LINES = 1_500    # lines in one part; a Read call returns 2,000 lines unless told otherwise
 
 
 def build(path):
@@ -71,3 +73,25 @@ def _newest(entries, budget):
             break
         kept.append(entry)
     return kept[::-1]
+
+
+def parts(text):
+    """The reread file cut into parts that each fit in one Read call. Joined, they are the text again."""
+    pieces, current, size = [], [], 0
+    for line in text.splitlines(keepends=True):
+        if len(current) >= PART_LINES:
+            pieces.append("".join(current))
+            current, size = [], 0
+        while len(line) > PART_CHARS:  # a long message on one line is cut inside the line
+            room = PART_CHARS - size
+            current.append(line[:room])
+            pieces.append("".join(current))
+            current, size, line = [], 0, line[room:]
+        if current and size + len(line) > PART_CHARS:
+            pieces.append("".join(current))
+            current, size = [], 0
+        current.append(line)
+        size += len(line)
+    if current:
+        pieces.append("".join(current))
+    return pieces or [text]
