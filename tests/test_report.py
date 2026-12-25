@@ -43,6 +43,11 @@ class Report(HookCase):
                            assistant(tool_use("Read", "/a/one.py"))])
         self.assertIn("- changed /a/one.py\n- read /a/two.py\n", text)
 
+    def test_a_scheduled_run_keeps_its_prompt_as_the_brief(self):
+        text = self.build([user("<scheduled-task name=\"nightly\">tidy the logs</scheduled-task>",
+                                origin={"kind": "task-notification"}), assistant("working")])
+        self.assertIn("tidy the logs", text.split("## FROM AGENTS AND BRIEFS")[1])
+
     def test_no_message_raises(self):
         self.assertRaises(ValueError, self.build, [assistant("alone")])
 

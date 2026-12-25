@@ -49,6 +49,8 @@ def message(record):
         return None
     if record.get("type") == "assistant":
         who, body = AGENT, _text(content)
+    elif kind == "task-notification" and _text(content).startswith("<scheduled-task"):
+        who, body = OTHER, _text(content)   # a scheduled run's only brief
     elif kind in (None, "human"):
         who, body = OTHER if record.get("isSidechain") else USER, _typed(_text(content))
     elif kind in ("peer", "coordinator"):
