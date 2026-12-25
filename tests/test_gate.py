@@ -24,6 +24,23 @@ class Flow(HookCase):
         self.call("Bash", {"command": f"cat {self.report()}"}, succeeds=False)
         self.assertEqual(self.edit().returncode, 2)
 
+    def test_a_partial_read_keeps_the_gate_closed(self):
+        self.compact()
+        self.call("Read", {"file_path": self.report(), "limit": 1})
+        blocked = self.edit()
+        self.assertEqual(blocked.returncode, 2)
+        self.assertIn("read so far: lines 1-1", blocked.stderr)
+        self.call("Read", {"file_path": self.report(), "offset": 2})
+        self.assertEqual(self.edit().returncode, 0)
+
+    def test_shell_reads_that_cover_the_file_together_open_the_gate(self):
+        self.compact()
+        self.call("Bash", {"command": f"head -1 {self.report()}"})
+        self.call("Bash", {"command": f"head -c 50000 {self.report()}"})
+        self.assertEqual(self.edit().returncode, 2)
+        self.call("Bash", {"command": f"tail -n +2 {self.report()}"})
+        self.assertEqual(self.edit().returncode, 0)
+
     def test_only_reading_the_reread_file_is_pre_approved(self):
         open(os.path.join(self.dir, "TODO.md"), "w").close()
         self.env["REREAD_GATE_FILES"] = "TODO.md"

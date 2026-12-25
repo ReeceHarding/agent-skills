@@ -1,8 +1,23 @@
 import unittest
+from reread_gate import shell
 
 from reread_gate.shell import files_read
 
 FILE = "/s/r.md"
+
+
+class Lines(unittest.TestCase):
+    def test_the_lines_each_shape_prints(self):
+        for command, span in ((f"cat {FILE}", (1, None)), (f"head -1 {FILE}", (1, 1)), (f"head {FILE}", (1, 10)),
+                              (f"head -n 5 {FILE}", (1, 5)), (f"head --lines=4 {FILE}", (1, 4)),
+                              (f"tail -n +100 {FILE}", (100, None)), (f"tail -20 {FILE}", (-20, None)),
+                              (f"tail {FILE}", (-10, None)), (f"sed -n '1,150p' {FILE}", (1, 150)),
+                              (f"sed -n '151,$p' \"{FILE}\"", (151, None)), (f"sed -n 7p {FILE}", (7, 7)),
+                              (f"head -c 600 {FILE}", (1, 0)), ("cd /s && head -3 r.md", (1, 3))):
+            self.assertEqual(shell.lines_read(command, "/"), [(FILE, *span)], command)
+
+    def test_nothing_for_a_command_that_does_more_than_read(self):
+        self.assertEqual(shell.lines_read(f"rm x; cat {FILE}", "/"), [])
 
 
 class Reads(unittest.TestCase):
