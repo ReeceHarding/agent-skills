@@ -1,6 +1,6 @@
 import unittest
 
-from reread_gate.shell import files_read
+from reread_gate.shell import files_read, files_written
 
 FILE = "/s/r.md"
 
@@ -21,6 +21,27 @@ class Reads(unittest.TestCase):
                         f"sed -n 1p {FILE} -e 'w /x'", f"sed -n 1p {FILE} '-i'", f"cat {FILE} 2>/dev/nullx",
                         f"echo cat {FILE}", f"cp {FILE} /x"):
             self.assertEqual(files_read(command, "/"), [], command)
+
+
+class Writes(unittest.TestCase):
+    def test_redirects_tee_and_sed_in_place(self):
+        for command, written in (("echo hi > /w/a.txt", ["/w/a.txt"]), ("echo hi >> b.txt", ["/s/b.txt"]),
+                                 ("make 2> err.log", ["/s/err.log"]), ("ls | tee -a c.txt d.txt", ["/s/c.txt", "/s/d.txt"]),
+                                 ("sed -i 's/a/b/' e.py", ["/s/e.py"]), ("sed -i '' 's/a/b/' e.py", ["/s/e.py"]),
+                                 ("sed -i.bak -e 's/a/b/' e.py f.py", ["/s/e.py", "/s/f.py"]),
+                                 ("cd /w && echo hi > g.txt", ["/w/g.txt"]),
+                                 ("cat > h.md <<'EOF'\nline > not-a-file\nEOF", ["/s/h.md"]),
+                                 ("python3 - <<'PY'\nprint(1)\nPY\nsed -i 's/a/b/' conf.py", ["/s/conf.py"]),
+                                 ("cat <<-EOF > i.txt\n\tbody > nope\n\tEOF\necho hi > j.txt", ["/s/i.txt", "/s/j.txt"]),
+                                 ("echo hi | tee /w/k.txt >&2", ["/w/k.txt"]),
+                                 ("sort < in.txt > out.txt", ["/s/out.txt"])):
+            self.assertEqual(files_written(command, "/s"), written, command)
+
+    def test_reads_and_quoted_arrows_are_not_writes(self):
+        for command in (f"cat {FILE}", f"sed -n '1,5p' {FILE}", f"cat {FILE} 2>&1", f"cat {FILE} > /dev/null",
+                        "echo 'a > b'", "cmd >&2", "echo 'unclosed", "grep -n '>' /a/x.html",
+                        "cat <<< 'here > string'"):
+            self.assertEqual(files_written(command, "/s"), [], command)
 
 
 if __name__ == "__main__":

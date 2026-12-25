@@ -43,6 +43,16 @@ class Report(HookCase):
                            assistant(tool_use("Read", "/a/one.py"))])
         self.assertIn("- changed /a/one.py\n- read /a/two.py\n", text)
 
+    def test_files_a_shell_command_changed_are_listed(self):
+        def bash(command):
+            return {"type": "tool_use", "name": "Bash", "input": {"command": command}}
+        record = assistant(bash("echo x > /a/out.txt"), bash("ls | tee /a/log.txt"),
+                           bash("sed -i 's/a/b/' /a/conf.py"), bash("cat /a/only-read.txt"))
+        text = self.build([user("go"), record])
+        for name in ("/a/out.txt", "/a/log.txt", "/a/conf.py"):
+            self.assertIn(f"- changed {name}\n", text)
+        self.assertNotIn("only-read", text)
+
     def test_a_scheduled_run_keeps_its_prompt_as_the_brief(self):
         text = self.build([user("<scheduled-task name=\"nightly\">tidy the logs</scheduled-task>",
                                 origin={"kind": "task-notification"}), assistant("working")])
