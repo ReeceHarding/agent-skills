@@ -84,12 +84,13 @@ A script read one heavy user's real Claude Code transcripts and checked, after e
 
 | Setup | Compactions with all steps done |
 | --- | --- |
-| Written instructions only, 2 days | 3 of 75 |
-| With the gate, the latest day measured (about 24 hours) | 839 of 850 |
+| Written instructions only (Dec 15 to 17, 2026) | 3 of 75 |
+| With the gate (Dec 23 to 24, 2026, about 24 hours) | 839 of 850 |
 
 Read this with care:
 
 - One machine, one person, an earlier private version of the gate. This public version has not run at that scale.
+- Claude Code main sessions and subagents only.
 - The steps then were: run a reread script, open its output, and read one extra instruction file.
 - In the first row the instructions were split across several hooks and no single one listed every step, so it overstates what a single clear instruction would score.
 - It counts that the steps were done. It does not measure whether the answers were better.
