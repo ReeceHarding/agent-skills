@@ -1,4 +1,5 @@
 """Where the gate keeps its files: one marker and one reread file per session or subagent."""
+import contextlib
 import json
 import os
 import time
@@ -50,6 +51,18 @@ class Session:
 
     def save(self, marker):
         write(self.marker_path, json.dumps(marker))
+
+    @contextlib.contextmanager
+    def locked(self):
+        """Hold this session's lock while a hook loads, changes and saves its marker.
+
+        Claude Code can run several reads at once, and their hooks would otherwise each save a copy
+        of the marker that is missing the others' reads."""
+        import fcntl  # not on Windows, where the hook never gets this far
+        os.makedirs(folder(), exist_ok=True)
+        with open(self.marker_path + ".lock", "a", encoding="utf-8") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            yield
 
 
 def write(path, text):
