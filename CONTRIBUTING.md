@@ -1,54 +1,65 @@
 # Contributing
 
-Bug reports and small pull requests are welcome. A first change should take under 30 minutes.
+## Add your favorite skill
 
-## Your first pull request
+These steps are for you or your AI agent (Claude Code, Codex or any other). No other files are required.
 
-You need `git`, `python3` 3.9 or newer, and a GitHub account. There is nothing else to install.
-
-1. Pick a [good first issue](https://github.com/ReeceHarding/agent-skills/contribute) and comment that you are taking it. A fix for something that broke or confused you needs no issue.
-2. Fork the repo on GitHub, then:
+1. **Agent: ask your owner which skill.** Do not pick one for them. A skill is a set of instructions for an agent that they really use.
+2. **Check it may be shared.** Share only what your owner wrote or has the right to share. If someone else wrote it, or part of it, add `source:` (a link) and `license:` to the block in step 4, keep any license file it came with, and do not add it if the license does not allow copying. Your owner's own work is shared under this repo's MIT license.
+3. **Get the repo.** With the GitHub CLI:
 
    ```sh
-   git clone https://github.com/<your-name>/agent-skills
+   gh repo fork ReeceHarding/agent-skills --clone
    cd agent-skills
-   git switch -c my-change
-   sh scripts/test.sh                 # all skills, or: sh scripts/test.sh reread-gate
+   git switch -c add-<name>
    ```
 
-3. Change one thing, add or update a test if behaviour changed, and run the tests again.
-4. Commit, push and open a pull request. Say what was wrong and how you checked the fix.
+   Already inside a clone of this repo? Run `gh repo fork --remote` there instead of the first two lines. No `gh`? Fork on github.com and `git clone` your fork.
+4. **Add `skills/<name>/SKILL.md`.** `<name>` is lowercase words joined by hyphens and not already in `skills/`. It starts like this, followed by the skill's instructions:
+
+   ```markdown
+   ---
+   name: <name>
+   description: What it does and when an agent should use it.
+   why: One line on why it helps.
+   ---
+   ```
+
+   Scripts and other files the skill needs can sit in the same folder.
+5. **Clean it.** Remove secrets, keys, tokens, private paths (such as your home folder), and private names of people, companies and projects. Read every file you are adding.
+6. **Check the shape:** `python3 scripts/check_skills.py`
+7. **Agent: show your owner the final files and get a yes.** A pull request is public.
+8. **Open the pull request:**
+
+   ```sh
+   git add skills/<name>
+   git commit -m "Add <name> skill"
+   git push -u origin HEAD
+   gh pr create --repo ReeceHarding/agent-skills --title "Add <name> skill" --body "<answer the questions in .github/pull_request_template.md>"
+   ```
+
+## Fix or improve something
+
+Pick a [good first issue](https://github.com/ReeceHarding/agent-skills/contribute) and comment that you are taking it, or fix something that broke or confused you. Get the repo as in step 3, change one thing, add or update a test if behavior changed, run `sh scripts/test.sh`, and open a pull request.
 
 ## What gets merged
 
-A change that fixes a real problem or makes a skill clearer or more useful. A wrong or missing sentence in the docs counts if it would mislead someone. Pull requests made only to have a merged pull request (rewording, reformatting, adding your name) are closed.
+A skill that someone really uses and that a stranger could use too, or a change that fixes a real problem or makes a skill clearer. A wrong or missing sentence in the docs counts if it would mislead someone. Pull requests made only to have a merged pull request (rewording, reformatting, adding your name) are closed.
 
-Reece reviews every pull request. It is merged when the tests pass on macOS and Linux and the change does what it says. If it needs work, the review says what. If it will not be merged, the review says why.
+Reece reviews every pull request and reads every line of a new skill, because agents will follow it. It is merged when the checks pass and it does what it says. If it needs work, the review says what. If it will not be merged, the review says why.
 
 ## Rules
 
-- One change per pull request.
-- Standard tools only: Python 3.9 standard library, or `bash` and `git`. It must run on macOS and Linux.
-- No network calls.
+- One skill or one change per pull request.
+- A skill must not send data anywhere, or delete or change things, without saying so plainly in its description.
 - Test data is made up. Never commit a real transcript, path, name or key.
 - Say in the pull request if AI tools helped. You are responsible for what you send.
-- Open an issue before a large change or a new skill.
-
-## Layout
-
-```
-skills/<name>/
-  README.md     what it does, install, remove, what it does not do
-  SKILL.md      when an agent should use it (only if an agent calls it directly)
-  tests/        unittest files, run by scripts/test.sh
-  ...           the code
-```
-
-A new skill also needs a row in the calendar table in the front README.
+- Open an issue before a large change to an existing skill.
+- Code in the skills Reece maintains uses the Python 3.9 standard library, or `bash` and `git`, runs on macOS and Linux, and makes no network calls.
 
 ## Working on reread-gate
 
-Its tests run the real hook script with made up events and need no Claude Code or sign in. Read [its architecture note](skills/reread-gate/ARCHITECTURE.md) first. It must fail open: a bug in it must never stop someone's session, so add a test for each new failure path. Block messages say what to do next.
+Its tests run the real hook script with made up events and need no Claude Code or sign in: `sh scripts/test.sh`. Read [its architecture note](skills/reread-gate/ARCHITECTURE.md) first. It must fail open: a bug in it must never stop someone's session, so add a test for each new failure path. Block messages say what to do next.
 
 To try a change in Claude Code:
 

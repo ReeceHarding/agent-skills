@@ -1,5 +1,9 @@
-**What was wrong or missing**
+**What this adds or fixes, and why it helps**
 
-**How you checked the change** (`sh scripts/test.sh` output, or what you tried)
+**Where it came from, and its license** (your own work is MIT here)
 
-**AI help** (which tool, or none)
+**How you checked it** (paste the output of `python3 scripts/check_skills.py`)
+
+**AI agent used** (or none)
+
+- [ ] I may share this, and it holds no secrets, private paths or private names.

@@ -1,9 +1,9 @@
 #!/bin/sh
-# Run every skill's tests (or one: scripts/test.sh reread-gate). CI runs this same script.
+# Check every skill's shape, then run whatever Python tests exist. CI runs the same two steps.
 cd "$(dirname "$0")/.." || exit 1
-for skill in skills/${1:-*}; do
-  [ -f "$skill/README.md" ] || { echo "$skill: missing README.md" >&2; exit 1; }
-  [ -d "$skill/tests" ] || { echo "$skill: missing tests/" >&2; exit 1; }
-  echo "== $skill"
-  (cd "$skill" && PYTHONDONTWRITEBYTECODE=1 "${PYTHON:-python3}" -m unittest discover) || exit 1
+"${PYTHON:-python3}" scripts/check_skills.py || exit 1
+for folder in scripts skills/*; do
+  ls "$folder"/tests/test_*.py >/dev/null 2>&1 || continue
+  echo "== $folder"
+  (cd "$folder" && PYTHONDONTWRITEBYTECODE=1 "${PYTHON:-python3}" -m unittest discover -s tests -t .) || exit 1
 done

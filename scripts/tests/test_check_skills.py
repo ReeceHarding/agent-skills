@@ -1,0 +1,42 @@
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "check_skills.py")
+GOOD = "---\nname: my-skill\ndescription: Use when testing.\nwhy: It saves a step.\n---\n\nDo the thing.\n"
+
+
+class CheckSkills(unittest.TestCase):
+    def check(self, text, folder="my-skill", filename="SKILL.md"):
+        with tempfile.TemporaryDirectory() as root:
+            os.mkdir(os.path.join(root, folder))
+            with open(os.path.join(root, folder, filename), "w", encoding="utf-8") as handle:
+                handle.write(text)
+            return subprocess.run([sys.executable, SCRIPT, root], capture_output=True, text=True)
+
+    def test_a_minimal_skill_passes(self):
+        self.assertEqual(self.check(GOOD).returncode, 0)
+
+    def test_folded_and_quoted_values_and_crlf_pass(self):
+        text = '---\r\nname: "my-skill"\r\ndescription: >-\r\n  Use when\r\n  testing.\r\nwhy: It helps.\r\n---\r\n'
+        self.assertEqual(self.check(text).returncode, 0)
+
+    def test_each_required_key(self):
+        for key in ("name", "description", "why"):
+            text = "\n".join(line for line in GOOD.splitlines() if not line.startswith(key + ":"))
+            result = self.check(text)
+            self.assertEqual(result.returncode, 1, key)
+            self.assertIn(f"missing '{key}:'", result.stderr)
+
+    def test_bad_shapes(self):
+        self.assertEqual(self.check("no block here").returncode, 1)
+        self.assertEqual(self.check(GOOD[:40]).returncode, 1)
+        self.assertEqual(self.check(GOOD, filename="skill.txt").returncode, 1)
+        self.assertEqual(self.check(GOOD, folder="other-name").returncode, 1)
+        self.assertEqual(self.check(GOOD.replace("my-skill", "My Skill"), folder="My Skill").returncode, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

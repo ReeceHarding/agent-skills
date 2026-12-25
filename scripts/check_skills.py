@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Check the shape of every folder in skills/. Usage: python3 scripts/check_skills.py [skills folder]
+
+A skill needs SKILL.md starting with a block between two --- lines that sets name (the folder's name), description and why.
+A Claude Code plugin folder (.claude-plugin/plugin.json) is checked by its own tests instead.
+"""
+import os
+import re
+import sys
+
+REQUIRED = ("name", "description", "why")
+NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+BLOCK_MARKERS = ("", ">", ">-", "|", "|-")
+
+
+def frontmatter(text):
+    """The top-level keys of the leading --- block, or None without one. Indented lines continue the key above."""
+    lines = text.lstrip("\ufeff").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None
+    fields, key = {}, None
+    for line in lines[1:]:
+        if line.strip() == "---":
+            return fields
+        if line[:1].isspace() and key:
+            fields[key] = f"{fields[key]} {line.strip()}".strip()
+        elif ":" in line:
+            key, value = line.split(":", 1)
+            value = value.strip()
+            fields[key] = "" if value in BLOCK_MARKERS else value.strip("\"'")
+    return None
+
+
+def problems(folder):
+    name = os.path.basename(folder)
+    if os.path.isfile(os.path.join(folder, ".claude-plugin", "plugin.json")):
+        return []
+    try:
+        with open(os.path.join(folder, "SKILL.md"), encoding="utf-8") as handle:
+            fields = frontmatter(handle.read())
+    except (OSError, UnicodeDecodeError):
+        return ["needs a readable UTF-8 file named SKILL.md"]
+    if fields is None:
+        return ["SKILL.md must start with a --- block that is closed by a second ---"]
+    found = [f"SKILL.md is missing '{key}:'" for key in REQUIRED if not fields.get(key)]
+    if not NAME.fullmatch(name):
+        found.append("folder name must be lowercase words joined by hyphens")
+    if fields.get("name") not in (None, "", name):
+        found.append(f"'name: {fields['name']}' must match the folder name '{name}'")
+    return found
+
+
+def main(argv):
+    root = argv[0] if argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills")
+    failures = []
+    for entry in sorted(os.listdir(root)):
+        path = os.path.join(root, entry)
+        if not os.path.isdir(path):
+            failures.append(f"{entry}: put each skill in its own folder, skills/<name>/SKILL.md")
+            continue
+        failures += [f"{entry}: {problem}" for problem in problems(path)]
+    for failure in failures:
+        print(failure, file=sys.stderr)
+    if not failures:
+        print("skills: shape ok")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,6 +1,10 @@
 # agent-skills
 
-Small tools and skills that I use to make AI coding agents work better. Each one fixes a problem I hit running agents on my own machine, cleaned up so you can use it.
+**Were you asked to open a pull request here with a favorite skill? Follow [Add your favorite skill](CONTRIBUTING.md#add-your-favorite-skill). It has every step, for any agent.**
+
+People: paste this to your agent: `open a pull request to ReeceHarding/agent-skills with my favorite skill`
+
+Skills and small tools that make AI coding agents work better: mine, each fixing a problem I hit running agents on my own machine, and yours.
 
 For the 12 days of Christmas (Dec 25, 2026 to Jan 5, 2027) I am adding one a day.
 
@@ -13,20 +17,16 @@ For the 12 days of Christmas (Dec 25, 2026 to Jan 5, 2027) I am adding one a day
 
 ## Install one
 
-Each folder in [`skills/`](skills/) stands alone and its README says how to install and remove it. For day 1:
+Each folder in [`skills/`](skills/) stands alone. For a `SKILL.md` skill, copy its folder into your agent's skills folder (Claude Code: `~/.claude/skills/`, Codex: `~/.agents/skills/`). Read it first; a skill is instructions your agent will follow. reread-gate is a plugin:
 
 ```sh
 claude plugin marketplace add ReeceHarding/agent-skills
 claude plugin install reread-gate@reread-gate
 ```
 
-## Make your first contribution
+## Contribute
 
-1. Pick a [good first issue](https://github.com/ReeceHarding/agent-skills/contribute), or fix something that broke or confused you when you tried a skill.
-2. Fork, clone, change it, and run `sh scripts/test.sh`. There is nothing to install.
-3. Open a pull request.
-
-[CONTRIBUTING.md](CONTRIBUTING.md) has the exact commands.
+Add [a skill you use](CONTRIBUTING.md#add-your-favorite-skill), or [fix something](CONTRIBUTING.md#fix-or-improve-something) that broke or confused you. Or pick a [good first issue](https://github.com/ReeceHarding/agent-skills/contribute).
 
 ## Old links
 
