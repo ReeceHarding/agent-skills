@@ -12,7 +12,7 @@ from reread_gate import shell, state
 GIVE_UP_AFTER = 20
 
 BLOCKED = """BLOCKED by reread-gate: this chat was compacted and you have not reread it yet.
-Nothing else runs until you read each file below (Read tool, or cat / sed -n / head / tail):
+Nothing else runs until you read each file below (the Read tool is the surest; cat, sed -n, head and tail count too):
 {files}
 Next step, use the Read tool with this file_path:
   {next}
