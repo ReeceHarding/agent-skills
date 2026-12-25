@@ -1,7 +1,7 @@
 """While the marker is open: let reads of the required files through, block everything else.
 
 A read is let through before the tool runs and counted only after it succeeded, so a denied
-or failed read never opens the gate.
+or failed read never opens the gate. A file counts as read once its reads, together, covered every line.
 """
 import os
 
@@ -10,6 +10,7 @@ from reread_gate import shell, state
 # A subagent with neither Read nor Bash could never finish the reread. After this many blocked calls
 # with no new file read, the gate gives up rather than leave it stuck.
 GIVE_UP_AFTER = 20
+READ_LINES = 2000  # what the Read tool returns when it is given no limit
 
 BLOCKED = """BLOCKED by reread-gate: this chat was compacted and you have not reread it yet.
 Nothing else runs until you read each file below (the Read tool is the surest; cat, sed -n, head and tail count too):
@@ -41,10 +42,21 @@ def check(session, marker, event):
 
 
 def record(session, marker, event):
-    """After a tool call that succeeded: count the required files it read."""
-    done = read_by(event, marker["unread"])
-    if not done:
+    """After a tool call that succeeded: note the lines it read of each required file, and count the files now read whole."""
+    read = read_by(event, marker["unread"])
+    if not read:
         return
+    covered, done = marker.setdefault("covered", {}), set()
+    for path, first, last in spans(event, read):
+        total = _lines(path)
+        if total is None:  # cannot count the lines: take the read as whole, as before
+            done.add(path)
+            continue
+        first = max(1, total + first + 1 if first < 0 else first)
+        last = total if last is None else min(last, total)
+        covered[path] = _merge(covered.get(path, []) + ([[first, last]] if first <= last else []))
+        if total == 0 or covered[path] == [[1, total]]:
+            done.add(path)
     marker["unread"] = [path for path in marker["unread"] if path not in done]
     marker["open"] = bool(marker["unread"])
     marker["blocked"] = 0
@@ -66,6 +78,43 @@ def stop(session, marker):
 def _message(marker):
     unread = marker["unread"]
     return BLOCKED.format(files="\n".join(f"  {path}" for path in unread), next=unread[0])
+
+
+def spans(event, paths):
+    """(path, first, last) for each line range the call read of these files; see shell.lines_read."""
+    tool, args = event.get("tool_name"), event.get("tool_input") or {}
+    if tool == "Read":
+        first = max(1, _number(args.get("offset"), 1))
+        return [(path, first, first + max(1, _number(args.get("limit"), READ_LINES)) - 1) for path in paths]
+    found = shell.lines_read(str(args.get("command") or ""), str(event.get("cwd") or ""))
+    return [(os.path.realpath(path), first, last) for path, first, last in found if os.path.realpath(path) in paths]
+
+
+def _number(value, default):
+    try:
+        return int(value) if value is not None else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _lines(path):
+    """The number of lines in a file, or None when it cannot be read."""
+    try:
+        with open(path, "rb") as handle:
+            return sum(1 for _ in handle)
+    except OSError:
+        return None
+
+
+def _merge(ranges):
+    """Line ranges sorted, with touching or overlapping ones joined."""
+    merged = []
+    for first, last in sorted(ranges):
+        if merged and first <= merged[-1][1] + 1:
+            merged[-1][1] = max(merged[-1][1], last)
+        else:
+            merged.append([first, last])
+    return merged
 
 
 def read_by(event, required):
