@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a sample chat and print what one reread of it costs. Run from the repo root: python3 scripts/demo_cost.py"""
+"""Build a sample chat and print what one reread of it costs. Run from this skill's folder: python3 scripts/demo_cost.py"""
 import json
 import os
 import sys

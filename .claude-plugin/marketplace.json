@@ -1,8 +1,8 @@
 {
   "name": "reread-gate",
-  "description": "The reread-gate plugin.",
+  "description": "Reece Harding's agent skills. The marketplace keeps its first name, reread-gate, so old install commands work.",
   "owner": {"name": "Reece Harding"},
   "plugins": [
-    {"name": "reread-gate", "source": "./", "description": "After a compaction, blocks tool calls until Claude has reread the real chat."}
+    {"name": "reread-gate", "source": "./skills/reread-gate", "description": "After a compaction, blocks tool calls until Claude has reread the real chat."}
   ]
 }
