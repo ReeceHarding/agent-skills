@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {"matcher": "compact", "hooks": [{"type": "command", "command": "test -f \"${CLAUDE_PLUGIN_ROOT}/reread.py\" && exec python3 \"${CLAUDE_PLUGIN_ROOT}/reread.py\" || exit 0"}]}
+    ],
+    "PreToolUse": [
+      {"hooks": [{"type": "command", "command": "test -f \"${CLAUDE_PLUGIN_ROOT}/reread.py\" && exec python3 \"${CLAUDE_PLUGIN_ROOT}/reread.py\" || exit 0", "timeout": 10}]}
+    ],
+    "Stop": [
+      {"hooks": [{"type": "command", "command": "test -f \"${CLAUDE_PLUGIN_ROOT}/reread.py\" && exec python3 \"${CLAUDE_PLUGIN_ROOT}/reread.py\" || exit 0", "timeout": 10}]}
+    ]
+  }
+}

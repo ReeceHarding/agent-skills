@@ -1,0 +1,52 @@
+"""Send one hook event to the gate. Any failure here lets Claude Code carry on."""
+import json
+import os
+import sys
+
+from reread_gate import state
+
+BLOCK = 2  # the Claude Code hook exit code that blocks a tool call or a stop
+
+
+def main():
+    try:
+        if os.environ.get("REREAD_GATE") == "off" or os.name == "nt":
+            return 0
+        event = json.load(sys.stdin)
+        session = state.Session.from_event(event)
+        if session is None:
+            return 0
+        name = event.get("hook_event_name")
+        if name == "PreToolUse":
+            return _refuse(_check(session, event))
+        if name == "Stop":
+            return _refuse(_stop(session, event))
+        if name == "SessionStart" and event.get("source") == "compact":
+            from reread_gate import arm
+            print(arm.arm(session, event))
+    except Exception as error:  # fail open: a bug must never stop the user's session
+        state.log("-", f"failed open: {error!r}")
+    return 0
+
+
+def _check(session, event):
+    marker = session.load()
+    if marker is None:
+        return None  # the usual case, kept cheap: nothing was compacted
+    from reread_gate import gate
+    return gate.check(session, marker, event)
+
+
+def _stop(session, event):
+    marker = session.load()
+    if marker is None or event.get("stop_hook_active") or session.agent_id:
+        return None
+    from reread_gate import gate
+    return gate.stop(session, marker)
+
+
+def _refuse(message):
+    if not message:
+        return 0
+    sys.stderr.write(message + "\n")
+    return BLOCK

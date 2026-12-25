@@ -1,0 +1,10 @@
+{
+  "name": "reread-gate",
+  "version": "1.0.0",
+  "description": "After a compaction, blocks tool calls until Claude has reread the real chat from the transcript.",
+  "author": {"name": "Reece Harding", "url": "https://github.com/ReeceHarding"},
+  "homepage": "https://github.com/ReeceHarding/reread-gate",
+  "repository": "https://github.com/ReeceHarding/reread-gate",
+  "license": "MIT",
+  "keywords": ["hooks", "compaction", "context"]
+}

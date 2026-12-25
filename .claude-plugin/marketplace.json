@@ -1,0 +1,8 @@
+{
+  "name": "reread-gate",
+  "description": "The reread-gate plugin.",
+  "owner": {"name": "Reece Harding"},
+  "plugins": [
+    {"name": "reread-gate", "source": "./", "description": "After a compaction, blocks tool calls until Claude has reread the real chat."}
+  ]
+}

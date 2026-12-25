@@ -1,0 +1,65 @@
+import os
+import unittest
+
+from reread_gate import report
+from tests.support import HookCase, assistant, tool_use, user
+
+
+class Report(HookCase):
+    def build(self, records):
+        self.write_transcript(records)
+        return report.build(self.transcript)
+
+    def test_the_users_latest_messages_come_first_and_whole(self):
+        long = "long-start " + "x" * 50_000 + " long-end"
+        text = self.build([user(f"ask-{n:02d}") for n in range(12)] + [user(long), assistant("my reply"), user("newest")])
+        order = [text.index(word) for word in ("newest", "long-start", "long-end", "ask-11", "my reply")]
+        self.assertEqual(order, sorted(order))
+        self.assertNotIn("characters cut", text)
+        latest = text.split("## YOUR NEWEST")[0]
+        self.assertNotIn("ask-02", latest)
+        self.assertIn("ask-02", text)  # older: one line
+
+    def test_harness_text_is_not_the_users(self):
+        text = self.build([user("real ask <system-reminder>hidden</system-reminder>"),
+                           user("<task-notification> notice"), user("skill text", isMeta=True),
+                           user("summary text", isCompactSummary=True), user("[Request interrupted by user]"),
+                           user([{"type": "tool_result", "content": "output"}]),
+                           user("<command-name>/x</command-name><command-args>fix the bug</command-args>"),
+                           {"type": "attachment", "attachment": {"type": "queued_command", "prompt": "queued ask"}}])
+        for word in ("real ask", "fix the bug", "queued ask"):
+            self.assertIn(word, text)
+        for word in ("hidden", "notice", "skill text", "summary text", "interrupted", "output"):
+            self.assertNotIn(word, text)
+
+    def test_messages_from_agents_are_not_shown_as_the_users(self):
+        text = self.build([user("from a peer " + "y" * 5000, origin={"kind": "peer"}), user("mine", origin={"kind": "human"}),
+                           user("later peer " + "z" * 5000, origin={"kind": "coordinator"})])
+        self.assertNotIn("peer", text.split("## YOUR NEWEST")[0])
+        self.assertIn("characters cut", text)
+
+    def test_files_newest_first_and_changed_stays_changed(self):
+        text = self.build([user("go"), assistant(tool_use("Edit", "/a/one.py"), tool_use("Read", "/a/two.py")),
+                           assistant(tool_use("Read", "/a/one.py"))])
+        self.assertIn("- changed /a/one.py\n- read /a/two.py\n", text)
+
+    def test_no_message_raises(self):
+        self.assertRaises(ValueError, self.build, [assistant("alone")])
+
+
+class PluginFiles(unittest.TestCase):
+    def test_hook_command_is_harmless_when_the_script_is_gone(self):
+        import json
+        import subprocess
+        from tests.support import ROOT
+        with open(os.path.join(ROOT, "hooks", "hooks.json")) as handle:
+            hooks = json.load(handle)["hooks"]
+        for entries in hooks.values():
+            command = entries[0]["hooks"][0]["command"]
+            done = subprocess.run(["sh", "-c", command], input="{}", text=True, capture_output=True,
+                                  env={"PATH": os.environ["PATH"], "CLAUDE_PLUGIN_ROOT": "/no/such folder"})
+            self.assertEqual(done.returncode, 0, command)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,69 @@
+"""Read a Claude Code transcript (.jsonl). The format is not a public interface, so unknown records are skipped."""
+import json
+import re
+
+USER, OTHER, AGENT = "USER", "FROM ANOTHER AGENT OR THE TASK BRIEF", "YOU"
+FILE_TOOLS = {"Read": "read", "Edit": "changed", "Write": "changed", "NotebookEdit": "changed"}
+# Text Claude Code writes into the user's turn by itself. None of it is something the user said.
+NOTICES = ("<task-notification", "<local-command", "<bash-", "[Request interrupted", "Caveat:",
+           "This session is being continued", "Stop hook feedback", "Base directory for this skill",
+           "Continue from where you left off")
+INJECTED = re.compile(r"<(system-reminder|ide_\w+)>.*?</\1>", re.S)
+COMMAND_ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.S)
+
+
+def records(path):
+    with open(path, encoding="utf-8", errors="replace") as lines:
+        for line in lines:
+            try:
+                record = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(record, dict):
+                yield record
+
+
+def _text(content):
+    if not isinstance(content, str):
+        content = "\n".join(str(block.get("text", "")) for block in content or []
+                            if isinstance(block, dict) and block.get("type") == "text")
+    return INJECTED.sub("", content).strip()
+
+
+def _typed(body):
+    """What the user typed: a slash command keeps its arguments, a notice is dropped."""
+    if body.startswith("<command-"):
+        match = COMMAND_ARGS.search(body)
+        return match.group(1).strip() if match else ""
+    return "" if body.startswith(NOTICES) else body
+
+
+def message(record):
+    """(who, text, timestamp) for a chat message, else None."""
+    queued = record.get("attachment") or {}
+    if queued.get("type") == "queued_command":
+        kind, content = (queued.get("origin") or {}).get("kind"), queued.get("prompt")
+    elif record.get("type") in ("user", "assistant") and not (record.get("isMeta") or record.get("isCompactSummary")):
+        kind, content = (record.get("origin") or {}).get("kind"), (record.get("message") or {}).get("content")
+    else:
+        return None
+    if record.get("type") == "assistant":
+        who, body = AGENT, _text(content)
+    elif kind in (None, "human"):
+        who, body = OTHER if record.get("isSidechain") else USER, _typed(_text(content))
+    elif kind in ("peer", "coordinator"):
+        who, body = OTHER, _text(content)
+    else:
+        return None
+    return (who, body, record.get("timestamp")) if body else None
+
+
+def files_touched(record):
+    """(path, "read" or "changed") for each file tool call in one record."""
+    content = (record.get("message") or {}).get("content")
+    for block in content if isinstance(content, list) else []:
+        if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") in FILE_TOOLS:
+            args = block.get("input") or {}
+            path = args.get("file_path") or args.get("notebook_path")
+            if path:
+                yield str(path), FILE_TOOLS[block["name"]]

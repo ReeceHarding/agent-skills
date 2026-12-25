@@ -1,0 +1,84 @@
+import os
+import unittest
+
+from tests.support import SESSION, HookCase, user
+
+
+class FailOpen(HookCase):
+    def marker(self, text):
+        os.makedirs(self.state, exist_ok=True)
+        with open(os.path.join(self.state, SESSION + ".json"), "w") as handle:
+            handle.write(text)
+
+    def test_garbage_on_stdin(self):
+        for raw in ("", "not json", "[1,2]", "null", '{"session_id": 5}', "\x00\x01"):
+            self.assertEqual(self.hook("PreToolUse", raw=raw).returncode, 0, repr(raw))
+
+    def test_missing_or_empty_transcript_does_not_arm(self):
+        for path in ("", "/no/such.jsonl", self.dir):
+            self.assertEqual(self.compact(transcript_path=path).returncode, 0, path)
+            self.assertEqual(self.edit().returncode, 0, path)
+        self.write_transcript([])
+        self.compact()
+        self.assertEqual(self.edit().returncode, 0)
+
+    def test_broken_transcript_lines_are_skipped(self):
+        with open(self.transcript, "wb") as handle:
+            handle.write(b'\xff\xfe\n[1]\n"x"\n{"type":"user","message":{"content":"hi \\ud800"}}\n')
+        self.assertEqual(self.compact().returncode, 0)
+        self.assertEqual(self.edit().returncode, 2)
+
+    def test_unwritable_state_folder(self):
+        blocker = os.path.join(self.dir, "a-file")
+        open(blocker, "w").close()
+        self.env["REREAD_GATE_STATE"] = os.path.join(blocker, "state")
+        self.assertEqual(self.compact().returncode, 0)
+        self.assertEqual(self.edit().returncode, 0)
+
+    def test_state_folder_turns_read_only_after_arming(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can write anywhere")
+        self.compact()
+        os.chmod(self.state, 0o500)
+        self.addCleanup(os.chmod, self.state, 0o700)
+        self.assertEqual(self.edit().returncode, 0)
+        self.assertEqual(self.hook("Stop").returncode, 0)
+
+    def test_unreadable_marker(self):
+        for text in ("{broken", "[]", '{"open": true}', ""):
+            self.marker(text)
+            self.assertEqual(self.edit().returncode, 0, text)
+            self.assertEqual(self.hook("Stop").returncode, 0, text)
+        os.remove(os.path.join(self.state, SESSION + ".json"))
+        os.mkdir(os.path.join(self.state, SESSION + ".json"))
+        self.assertEqual(self.edit().returncode, 0)
+
+    def test_odd_ids(self):
+        for bad in ("../../etc/x", "a b", "x" * 300, "é", ""):
+            self.assertEqual(self.compact(session_id=bad).returncode, 0, bad)
+            self.assertEqual(self.edit(session_id=bad).returncode, 0, bad)
+        self.assertEqual(self.compact(agent_id="../x").returncode, 0)
+        self.assertEqual(self.edit(agent_id="../x").returncode, 0)
+        self.assertFalse(os.path.exists(self.state))
+
+    def test_odd_tool_input(self):
+        self.compact()
+        for value in ("text", [1], {"command": 5}):
+            self.assertIn(self.call("Bash", value).returncode, (0, 2), value)
+
+    def test_an_agent_that_cannot_read_is_not_stuck_forever(self):
+        self.compact()
+        codes = [self.edit().returncode for _ in range(21)]
+        self.assertEqual(codes, [2] * 20 + [0])
+        self.assertEqual(self.edit().returncode, 0)
+
+    def test_giving_up_never_happens_once_something_was_read(self):
+        open(os.path.join(self.dir, "TODO.md"), "w").close()
+        self.env["REREAD_GATE_FILES"] = "TODO.md"
+        self.compact()
+        self.read(self.report())
+        self.assertEqual({self.edit().returncode for _ in range(25)}, {2})
+
+
+if __name__ == "__main__":
+    unittest.main()
