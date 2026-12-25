@@ -2,6 +2,8 @@
 import json
 import re
 
+from reread_gate import shell
+
 USER, OTHER, AGENT = "USER", "FROM ANOTHER AGENT OR THE TASK BRIEF", "YOU"
 FILE_TOOLS = {"Read": "read", "Edit": "changed", "Write": "changed", "NotebookEdit": "changed"}
 # Text Claude Code writes into the user's turn by itself. None of it is something the user said.
@@ -61,11 +63,16 @@ def message(record):
 
 
 def files_touched(record):
-    """(path, "read" or "changed") for each file tool call in one record."""
+    """(path, "read" or "changed") for each file tool call in one record, and each file a Bash command wrote."""
     content = (record.get("message") or {}).get("content")
     for block in content if isinstance(content, list) else []:
-        if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") in FILE_TOOLS:
-            args = block.get("input") or {}
+        if not (isinstance(block, dict) and block.get("type") == "tool_use"):
+            continue
+        args = block.get("input") or {}
+        if block.get("name") in FILE_TOOLS:
             path = args.get("file_path") or args.get("notebook_path")
             if path:
                 yield str(path), FILE_TOOLS[block["name"]]
+        elif block.get("name") == "Bash":
+            for path in shell.files_written(str(args.get("command") or ""), str(record.get("cwd") or "")):
+                yield path, "changed"
