@@ -1,6 +1,6 @@
 {
   "name": "reread-gate",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "After a compaction, blocks tool calls until Claude has reread the real chat from the transcript.",
   "author": {"name": "Reece Harding", "url": "https://github.com/ReeceHarding"},
   "homepage": "https://github.com/ReeceHarding/agent-skills/tree/main/skills/reread-gate",
