@@ -34,6 +34,27 @@ class Flow(HookCase):
                            ("Bash", {"command": f"cat {self.report()}"}), ("Read", {"file_path": "/etc/hosts"})):
             self.assertNotIn("allow", self.call(tool, args).stdout, tool)
 
+    def test_a_long_reread_needs_every_part(self):
+        self.write_transcript([user("x" * 200_000)])
+        armed = self.compact()
+        second = os.path.join(self.state, SESSION + ".part2.md")
+        self.assertIn(second, armed.stdout)
+        parts = [self.report(), second]
+        number = 3
+        while os.path.exists(os.path.join(self.state, f"{SESSION}.part{number}.md")):
+            parts.append(os.path.join(self.state, f"{SESSION}.part{number}.md"))
+            number += 1
+        for path in parts:
+            self.assertIn(path, armed.stdout)
+        self.assertIn('"allow"', self.read(second).stdout)
+        self.assertEqual(self.edit().returncode, 2)
+        for path in parts:
+            self.read(path)
+        self.assertEqual(self.edit().returncode, 0)
+        self.write_transcript([user("short again")])
+        self.compact()
+        self.assertFalse(os.path.exists(second))
+
     def test_a_startup_session_start_does_not_arm(self):
         self.hook("SessionStart", source="startup")
         self.assertEqual(self.edit().returncode, 0)
