@@ -8,7 +8,7 @@ It is a Claude Code plugin in plain Python. No packages, no network calls. It ru
 ## What happens
 
 1. Claude Code compacts the chat.
-2. A hook builds a short "reread file" from the chat's transcript file on your disk: your last 10 messages first and in full, then Claude's newest replies, the files it worked on and older messages.
+2. A hook builds a short "reread file" from the chat's transcript file on your disk: your last 10 messages first and in full, then Claude's newest replies, the files it worked on and older messages. A file too long for one Read call is written in numbered parts, and each part must be read.
 3. Until Claude has read that file, every other tool call is blocked: edits, commands, searches, subagents. The block message names the file to read.
 4. In the main session, a reply written without the reread is stopped once, so Claude reads first and can correct it.
 
@@ -124,7 +124,7 @@ Keep the `test -f` part: without it, a moved or deleted folder could block your 
 
 ## Permissions
 
-The reread file sits outside your project, so the gate pre-approves the Read tool for that one file. It approves nothing else.
+The reread file sits outside your project, so the gate pre-approves the Read tool for that one file, or for each of its parts when a long one is split. It approves nothing else.
 
 ## Similar tools
 
