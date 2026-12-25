@@ -1,22 +1,22 @@
 # reread-gate
 
-After Claude Code compacts a long chat, it works from a summary and no longer has your exact words.
+After Claude Code compacts a long chat (you ran `/compact`, or it ran out of room), it works from a summary and no longer has your exact words.
 reread-gate blocks its other tool calls until it has reread the real chat.
 
-It is a Claude Code plugin in plain Python. No packages, no network calls.
+It is a Claude Code plugin in plain Python. No packages, no network calls. It runs as four hooks: SessionStart, PreToolUse, PostToolUse and Stop.
 
 ## What happens
 
 1. Claude Code compacts the chat.
-2. A hook builds a short "reread file" from the transcript on your disk: your last 10 messages first and in full, then Claude's newest replies, the files it worked on and older messages.
+2. A hook builds a short "reread file" from the chat's transcript file on your disk: your last 10 messages first and in full, then Claude's newest replies, the files it worked on and older messages.
 3. Until Claude has read that file, every other tool call is blocked: edits, commands, searches, subagents. The block message names the file to read.
-4. A reply written without the reread is stopped once, so Claude reads first and can correct it.
+4. In the main session, a reply written without the reread is stopped once, so Claude reads first and can correct it.
 
-Each subagent is handled on its own. A session that never compacted is never blocked.
+Each subagent is handled on its own (tested with simulated events, not yet in a real subagent compaction). A session that never compacted is never blocked.
 
 ## Install
 
-Needs macOS or Linux, Claude Code, and `python3` 3.9 or newer.
+Needs Claude Code and `python3` 3.9 or newer. Tested on macOS. It should work on Linux, but nobody has tried it yet.
 
 ```sh
 claude plugin marketplace add ReeceHarding/reread-gate
@@ -53,7 +53,7 @@ To make Claude reread your own files too, list them in `REREAD_GATE_FILES`, sepa
 { "env": { "REREAD_GATE_FILES": "TODO.md:docs/decisions.md" } }
 ```
 
-Keep these inside the project, or Claude Code may refuse the read. Claude Code already reloads the project's `CLAUDE.md` after a compaction, so you do not need to list it.
+Keep these inside the project, or Claude Code may refuse the read.
 
 ## What it costs
 
@@ -61,12 +61,12 @@ It costs tokens. After each compaction the reread file enters the context and st
 
 | Chat | Reread file | About |
 | --- | --- | --- |
-| Sample chat of 60 requests and 60 replies (`python3 scripts/demo_cost.py`) | 13,185 characters | 3,300 tokens |
+| Made up sample chat of 60 requests and 60 replies (`python3 scripts/demo_cost.py`) | 13,185 characters | 3,300 tokens |
 | Median of 461 compacted chats on one machine | 8,300 characters | 2,100 tokens |
 | 90th percentile of those | 20,800 characters | 5,200 tokens |
 | Largest of those | 158,500 characters | 40,000 tokens |
 
-Tokens are estimated at 4 characters each. The 461 are the main-session transcripts with a compaction on that machine, each measured once over the whole transcript. Your last 10 messages are never cut, so very long messages make a large file. Add the size of any extra files, a few hundred tokens of hook messages, and one or more extra turns.
+Tokens are estimated at 4 characters each. The 461 are the main-session transcripts with a compaction on that machine, each measured once over the whole transcript. Your last 10 messages are never cut, so very long messages make a large file. Extra files, hook messages and extra turns add more; we have not measured how much.
 
 ## What it does not do
 
@@ -78,7 +78,7 @@ Tokens are estimated at 4 characters each. The 461 are the main-session transcri
 - Claude Code only. Windows is not supported; the gate stays off there.
 - The transcript format is not a public interface. A Claude Code update could break the reread file.
 
-## What we measured
+## What we measured, with an earlier private version
 
 A script read one heavy user's real Claude Code transcripts and checked, after each compaction, whether all the reread steps were done before the next edit, send, commit or reply.
 
@@ -91,7 +91,9 @@ Read this with care:
 
 - One machine, one person, an earlier private version of the gate. This public version has not run at that scale.
 - Claude Code main sessions and subagents only.
-- The steps then were: run a reread script, open its output, and read one extra instruction file.
+- The steps then were: run a reread script, open its output, and read one extra instruction file. This version writes the file itself, so its steps are fewer.
+- The private version counted a read before it finished, so a failed read could count. This version fixes that.
+- The counting script reads private chats and is not in this repo.
 - In the first row the instructions were split across several hooks and no single one listed every step, so it overstates what a single clear instruction would score.
 - It counts that the steps were done. It does not measure whether the answers were better.
 
@@ -126,7 +128,7 @@ The reread file sits outside your project, so the gate pre-approves the Read too
 
 ## Similar tools
 
-These solve neighbouring problems. None of the descriptions we read blocks tool calls until the chat is reread.
+These solve neighbouring problems.
 
 - [pinback](https://github.com/VW602/pinback): you pin decisions, and it adds them back after compaction.
 - [compactdiff](https://github.com/rnOverflow/compactdiff): reports what a compaction dropped.
