@@ -16,7 +16,7 @@ Each subagent is handled on its own (tested with simulated events, not yet in a 
 
 ## Install
 
-Needs Claude Code and `python3` 3.9 or newer. Tested on macOS. It should work on Linux, but nobody has tried it yet.
+Needs Claude Code and `python3` 3.9 or newer. Used on macOS. The unit tests also pass on Linux, but nobody has tried it in a real Linux session yet.
 
 ```sh
 claude plugin marketplace add ReeceHarding/reread-gate
