@@ -72,12 +72,14 @@ class FailOpen(HookCase):
         self.assertEqual(codes, [2] * 20 + [0])
         self.assertEqual(self.edit().returncode, 0)
 
-    def test_giving_up_never_happens_once_something_was_read(self):
+    def test_reading_a_file_restarts_the_count_before_giving_up(self):
         open(os.path.join(self.dir, "TODO.md"), "w").close()
         self.env["REREAD_GATE_FILES"] = "TODO.md"
         self.compact()
+        for _ in range(15):
+            self.edit()
         self.read(self.report())
-        self.assertEqual({self.edit().returncode for _ in range(25)}, {2})
+        self.assertEqual([self.edit().returncode for _ in range(21)], [2] * 20 + [0])
 
 
 if __name__ == "__main__":

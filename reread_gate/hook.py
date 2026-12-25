@@ -18,7 +18,9 @@ def main():
             return 0
         name = event.get("hook_event_name")
         if name == "PreToolUse":
-            return _refuse(_check(session, event))
+            return _check(session, event)
+        if name == "PostToolUse":
+            _record(session, event)
         if name == "Stop":
             return _refuse(_stop(session, event))
         if name == "SessionStart" and event.get("source") == "compact":
@@ -32,9 +34,21 @@ def main():
 def _check(session, event):
     marker = session.load()
     if marker is None:
-        return None  # the usual case, kept cheap: nothing was compacted
+        return 0  # the usual case, kept cheap: nothing was compacted
     from reread_gate import gate
-    return gate.check(session, marker, event)
+    message, approve = gate.check(session, marker, event)
+    if approve:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse", "permissionDecision": "allow",
+            "permissionDecisionReason": "reread-gate's own reread file"}}))
+    return _refuse(message)
+
+
+def _record(session, event):
+    marker = session.load()
+    if marker is not None:
+        from reread_gate import gate
+        gate.record(session, marker, event)
 
 
 def _stop(session, event):

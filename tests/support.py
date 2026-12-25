@@ -47,8 +47,12 @@ class HookCase(unittest.TestCase):
     def compact(self, **fields):
         return self.hook("SessionStart", source="compact", **fields)
 
-    def call(self, tool, tool_input=None, **fields):
-        return self.hook("PreToolUse", tool_name=tool, tool_input=tool_input or {}, **fields)
+    def call(self, tool, tool_input=None, succeeds=True, **fields):
+        """One tool call as Claude Code runs it: PreToolUse, then PostToolUse only if it ran and succeeded."""
+        before = self.hook("PreToolUse", tool_name=tool, tool_input=tool_input or {}, **fields)
+        if before.returncode == 0 and succeeds:
+            self.hook("PostToolUse", tool_name=tool, tool_input=tool_input or {}, **fields)
+        return before
 
     def edit(self, **fields):
         return self.call("Edit", {"file_path": "/x.py"}, **fields)

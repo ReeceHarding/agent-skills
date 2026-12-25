@@ -14,9 +14,25 @@ class Flow(HookCase):
         self.assertIn(self.report(), armed.stdout)
         blocked = self.edit()
         self.assertEqual(blocked.returncode, 2)
-        self.assertIn(f"cat {self.report()}", blocked.stderr)
+        self.assertIn(f"file_path:\n  {self.report()}", blocked.stderr)
         self.assertEqual(self.read(self.report()).returncode, 0)
         self.assertEqual(self.edit().returncode, 0)
+
+    def test_a_denied_or_failed_read_does_not_clear(self):
+        self.compact()
+        self.call("Read", {"file_path": self.report()}, succeeds=False)
+        self.call("Bash", {"command": f"cat {self.report()}"}, succeeds=False)
+        self.assertEqual(self.edit().returncode, 2)
+
+    def test_only_reading_the_reread_file_is_pre_approved(self):
+        open(os.path.join(self.dir, "TODO.md"), "w").close()
+        self.env["REREAD_GATE_FILES"] = "TODO.md"
+        self.compact()
+        self.assertIn('"allow"', self.read(self.report()).stdout)
+        self.compact()
+        for tool, args in (("Read", {"file_path": os.path.join(self.dir, "TODO.md")}),
+                           ("Bash", {"command": f"cat {self.report()}"}), ("Read", {"file_path": "/etc/hosts"})):
+            self.assertNotIn("allow", self.call(tool, args).stdout, tool)
 
     def test_a_startup_session_start_does_not_arm(self):
         self.hook("SessionStart", source="startup")
