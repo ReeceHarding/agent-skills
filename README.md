@@ -71,7 +71,7 @@ Tokens are estimated at 4 characters each. The 461 are the main-session transcri
 ## What it does not do
 
 - It does not make answers better by itself, and we have not measured that it does. It gets the chat read.
-- It checks that a read of the file succeeded, not that all of it was read or understood. Reading the first lines counts.
+- It checks that the reads of each file succeeded and, together, covered every line (by the Read tool's offset and limit, or the lines `head`, `tail` and `sed -n` print). It does not check that they were understood.
 - The reread file is not the whole chat. It gives Claude the transcript path to search.
 - It does not stop compaction or change the summary.
 - It is not a security control. If anything goes wrong it lets the call through: bad input, no transcript, a state folder it cannot write. After 20 blocked calls with no file read, it gives up, so an agent that cannot read is never stuck.
