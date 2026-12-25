@@ -6,7 +6,7 @@ from reread_gate import report, state
 NOTICE = """This chat was just compacted, so you are working from a summary and have lost the exact words.
 reread-gate blocks every other tool call until you have read these, in full (in pieces if long):
 {files}
-The first one is built from the real transcript. Read it now, before anything else."""
+The first {built} built from the real transcript. Read {it} now, before anything else."""
 
 
 def own_transcript(session, event):
@@ -34,9 +34,18 @@ def extra_files(event):
 def arm(session, event):
     """Return the text to show the agent. Raises when there is nothing to reread, which leaves the gate open."""
     transcript = own_transcript(session, event)
-    text = report.build(transcript)
-    state.write(session.report_path, text)
-    required = [os.path.realpath(session.report_path), *extra_files(event)]
-    session.save({"open": True, "required": required, "unread": required, "blocked": 0, "stop_blocked": False})
+    pieces = report.parts(report.build(transcript))
+    own = []
+    for number, piece in enumerate(pieces, 1):
+        state.write(session.part_path(number), piece)
+        own.append(os.path.realpath(session.part_path(number)))
+    stale = len(pieces) + 1
+    while os.path.exists(session.part_path(stale)):  # parts left from a longer reread before this one
+        os.remove(session.part_path(stale))
+        stale += 1
+    required = [*own, *extra_files(event)]
+    session.save({"open": True, "required": required, "unread": required, "own": own,
+                  "blocked": 0, "stop_blocked": False})
     state.log(session.key, f"armed; {len(required)} file(s) to read")
-    return NOTICE.format(files="\n".join(f"  {path}" for path in required))
+    built, it = ("one is", "it") if len(own) == 1 else (f"{len(own)} are parts of one file", "them")
+    return NOTICE.format(files="\n".join(f"  {path}" for path in required), built=built, it=it)

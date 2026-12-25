@@ -48,6 +48,18 @@ class Report(HookCase):
                                 origin={"kind": "task-notification"}), assistant("working")])
         self.assertIn("tidy the logs", text.split("## FROM AGENTS AND BRIEFS")[1])
 
+    def test_a_long_reread_is_cut_into_parts_and_nothing_is_lost(self):
+        long = "start " + "".join(f"word{n} " for n in range(30_000)) + "end"
+        text = self.build([user(long), user("short\n" * 2_000)])
+        self.assertGreater(len(long), 200_000)
+        pieces = report.parts(text)
+        self.assertGreater(len(pieces), 3)
+        self.assertEqual("".join(pieces), text)
+        for piece in pieces:
+            self.assertLessEqual(len(piece), report.PART_CHARS)
+            self.assertLessEqual(piece.count("\n"), report.PART_LINES)
+        self.assertEqual(report.parts("one part\n"), ["one part\n"])
+
     def test_no_message_raises(self):
         self.assertRaises(ValueError, self.build, [assistant("alone")])
 

@@ -26,8 +26,8 @@ STOP = ("reread-gate: this chat was compacted and the reply above was written wi
 def check(session, marker, event):
     """Before a tool call: (block message or None, whether to pre-approve the call)."""
     if read_by(event, marker["required"]):
-        # Claude Code asks permission to read outside the project. Pre-approve that for our own reread file only.
-        own = event.get("tool_name") == "Read" and bool(read_by(event, marker["required"][:1]))
+        # Claude Code asks permission to read outside the project. Pre-approve that for our own reread files only.
+        own = event.get("tool_name") == "Read" and bool(read_by(event, marker.get("own", marker["required"][:1])))
         return None, own
     marker["blocked"] += 1
     if marker["blocked"] > GIVE_UP_AFTER:

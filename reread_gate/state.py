@@ -39,6 +39,10 @@ class Session:
     def report_path(self):
         return os.path.join(folder(), self.key + ".md")
 
+    def part_path(self, number):
+        """Part 1 is the reread file itself; a long one goes on in KEY.part2.md, KEY.part3.md and so on."""
+        return self.report_path if number == 1 else os.path.join(folder(), f"{self.key}.part{number}.md")
+
     def load(self):
         """The open marker, or None when there is none or the reread is done."""
         try:
