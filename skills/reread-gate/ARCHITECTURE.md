@@ -23,6 +23,7 @@
 
 - **The hook writes the reread file.** The agent only has to read it. An agent without Bash can do that, and there is no extra script for it to run.
 - **Count after success.** Claude Code can deny a read after `PreToolUse` has run. Counting there opened the gate without a read.
+- **One lock per marker.** Claude Code can run several reads at once. Each hook takes `<marker>.lock` before it loads, changes and saves the marker, so no read is lost.
 - **Markers per subagent.** Hook events from a subagent carry `agent_id`, and share the parent's `session_id`.
 - **The hook command starts with `test -f`.** Python exits 2 when it cannot open a script, and 2 is the code that blocks a tool call.
 - **State folder.** `REREAD_GATE_STATE`, else the plugin data folder, else `~/.cache/reread-gate`.

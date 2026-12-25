@@ -32,11 +32,14 @@ def main():
 
 
 def _check(session, event):
-    marker = session.load()
-    if marker is None:
+    if session.load() is None:
         return 0  # the usual case, kept cheap: nothing was compacted
     from reread_gate import gate
-    message, approve = gate.check(session, marker, event)
+    with session.locked():
+        marker = session.load()
+        if marker is None:
+            return 0
+        message, approve = gate.check(session, marker, event)
     if approve:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse", "permissionDecision": "allow",
@@ -45,10 +48,13 @@ def _check(session, event):
 
 
 def _record(session, event):
-    marker = session.load()
-    if marker is not None:
-        from reread_gate import gate
-        gate.record(session, marker, event)
+    if session.load() is None:
+        return
+    from reread_gate import gate
+    with session.locked():
+        marker = session.load()  # loaded again under the lock, with any read counted meanwhile
+        if marker is not None:
+            gate.record(session, marker, event)
 
 
 def _stop(session, event):
