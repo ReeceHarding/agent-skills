@@ -76,8 +76,10 @@ def stop(session, marker):
 
 
 def _message(marker):
-    unread = marker["unread"]
-    return BLOCKED.format(files="\n".join(f"  {path}" for path in unread), next=unread[0])
+    unread, covered = marker["unread"], marker.get("covered", {})
+    files = "\n".join(f"  {path}" + (f" (read so far: lines {', '.join(f'{a}-{b}' for a, b in covered[path])})"
+                                     if covered.get(path) else "") for path in unread)
+    return BLOCKED.format(files=files, next=unread[0])
 
 
 def spans(event, paths):
