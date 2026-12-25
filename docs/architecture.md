@@ -4,7 +4,7 @@
 
 | Event | What happens |
 | --- | --- |
-| `SessionStart` with source `compact` | `arm.py` writes the reread file and a marker, and prints what to read. |
+| `SessionStart` with source `compact` | `arm.py` writes the reread file, in parts if it is too long for one Read call, and a marker, and prints what to read. |
 | `PreToolUse` | With no marker, nothing. With a marker, `gate.py` lets reads of the required files through and blocks the rest (exit 2). |
 | `PostToolUse` (`Read`, `Bash`) | A read that succeeded is counted. When every file is read, the marker is closed. |
 | `Stop` | While the marker is open, the end of a turn is refused once. |
