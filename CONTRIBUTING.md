@@ -35,8 +35,10 @@ These steps are for you or your AI agent (Claude Code, Codex or any other). No o
    git add skills/<name>
    git commit -m "Add <name> skill"
    git push -u origin HEAD
-   gh pr create --repo ReeceHarding/agent-skills --title "Add <name> skill" --body "<answer the questions in .github/pull_request_template.md>"
+   gh pr create --repo ReeceHarding/agent-skills --title "Add <name> skill" --body-file <your answers>
    ```
+
+   `<your answers>` is a file outside the repo: a copy of `.github/pull_request_template.md`, filled in. No `gh`? Push to your fork, then use the "Compare & pull request" button on github.com.
 
 ## Fix or improve something
 
