@@ -17,6 +17,11 @@ def unique_keys(items):
     return result
 
 
+def reject_constant(name):
+    # Python's json accepts bare NaN and Infinity, which are not JSON.
+    raise ValueError(f"invalid JSON constant {name!r}")
+
+
 def require_text(value, field):
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"expected nonblank {field}")
@@ -78,7 +83,8 @@ def main():
     args = parser.parse_args()
     try:
         raw = args.file.read_bytes() if args.file else sys.stdin.buffer.read()
-        trail = json.loads(raw, object_pairs_hook=unique_keys)
+        trail = json.loads(raw, object_pairs_hook=unique_keys,
+                           parse_constant=reject_constant)
         print(json.dumps(compare(trail), indent=2))
     except (OSError, ValueError, RecursionError) as error:
         parser.error(str(error))
