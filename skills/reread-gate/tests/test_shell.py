@@ -1,8 +1,36 @@
 import unittest
+from reread_gate import shell
 
 from reread_gate.shell import files_read, files_written
 
 FILE = "/s/r.md"
+
+
+class Lines(unittest.TestCase):
+    def test_the_lines_each_shape_prints(self):
+        for command, span in ((f"cat {FILE}", (1, None)), (f"head -1 {FILE}", (1, 1)), (f"head {FILE}", (1, 10)),
+                              (f"head -n 5 {FILE}", (1, 5)), (f"head --lines=4 {FILE}", (1, 4)),
+                              (f"tail -n +100 {FILE}", (100, None)), (f"tail -20 {FILE}", (-20, None)),
+                              (f"tail {FILE}", (-10, None)), (f"sed -n '1,150p' {FILE}", (1, 150)),
+                              (f"sed -n '151,$p' \"{FILE}\"", (151, None)), (f"sed -n 7p {FILE}", (7, 7)),
+                              (f"head -c 600 {FILE}", (1, 0)), ("cd /s && head -3 r.md", (1, 3))):
+            self.assertEqual(shell.lines_read(command, "/"), [(FILE, *span)], command)
+
+    def test_a_read_into_a_pipe_or_of_no_lines_covers_nothing(self):
+        for command in (f"cat {FILE} | head -1", f"cat {FILE} | wc -l", f"tail -n 0 {FILE}", f"head -n 0 {FILE}"):
+            self.assertEqual(shell.lines_read(command, "/"), [(FILE, 1, 0)], command)
+
+    def test_sed_numbers_several_files_as_one(self):
+        command = "sed -n '1,100p' /s/a.md /s/b.md"
+        self.assertEqual(shell.lines_read(command, "/", count=lambda path: 60),
+                         [("/s/a.md", 1, 100), ("/s/b.md", 1, 40)])
+        self.assertEqual(shell.lines_read("sed -n '70,$p' /s/a.md /s/b.md", "/", count=lambda path: 60),
+                         [("/s/a.md", 70, None), ("/s/b.md", 10, None)])
+        # Without the line counts, only the first file gets a span.
+        self.assertEqual(shell.lines_read(command, "/"), [("/s/a.md", 1, 100), ("/s/b.md", 1, 0)])
+
+    def test_nothing_for_a_command_that_does_more_than_read(self):
+        self.assertEqual(shell.lines_read(f"rm x; cat {FILE}", "/"), [])
 
 
 class Reads(unittest.TestCase):
