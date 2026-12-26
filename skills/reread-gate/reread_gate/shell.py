@@ -10,7 +10,7 @@ PRINT = re.compile(r"(?!tail\b.*[ \t]-(?:\w*[fF]|-follow|-retry))(?:cat|head|tai
 CD = re.compile(r"cd[ \t]+" + ARG)
 PLAIN = re.compile(r"(?:ls|wc|cut|date|echo|true)(?:[ \t]+" + ARG + r")*")  # harmless alongside a read
 QUIET = re.compile(r"[ \t]+2>(?:&1|/dev/null)(?=$|[\s;|&])")
-SPLIT = re.compile(r"""("[^"\n]*"|'[^'\n]*')|(?:&&|\|\||[;|\n])""")
+SPLIT = re.compile(r"""("[^"\n]*"|'[^'\n]*')|(?:&&|\|\||[;\n]|(?<!>)\|)""")
 REDIRECTS = {">", ">>", ">|", "&>", "&>>"}
 HERE_DOCUMENT = re.compile(r"""(?<!<)<<(?!<)(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([^\s;&|<>()'"]+))""")
 
