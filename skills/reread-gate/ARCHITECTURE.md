@@ -25,6 +25,12 @@
 - **Count after success.** Claude Code can deny a read after `PreToolUse` has run. Counting there opened the gate without a read.
 - **One lock per marker.** Claude Code can run several reads at once. Each hook takes `<marker>.lock` before it loads, changes and saves the marker, so no read is lost.
 - **Markers per subagent.** Hook events from a subagent carry `agent_id`, and share the parent's `session_id`.
+  Marker, report and lock filenames in the `sessions-v2` state subfolder use the SHA-256 digest of the two IDs
+  separated by a NUL byte (which neither ID may contain), so dotted IDs do not alias and the names fit on disk
+  even for two 128-character IDs. Hexadecimal digests also distinguish IDs on case-insensitive filesystems.
+  On upgrade, the old flat markers and reports are left untouched and ignored because their names may belong
+  to more than one session. Any gate already open in that format stays out of the way; the next compaction
+  creates a new, independent marker and report.
 - **The hook command starts with `test -f`.** Python exits 2 when it cannot open a script, and 2 is the code that blocks a tool call.
 - **State folder.** `REREAD_GATE_STATE`, else the plugin data folder, else `~/.cache/reread-gate`.
 
