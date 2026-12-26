@@ -25,19 +25,23 @@ def records(path):
                 yield record
 
 
-def _text(content):
+def _text(content, keep_indent=False):
     if not isinstance(content, str):
         content = "\n".join(str(block.get("text", "")) for block in content or []
                             if isinstance(block, dict) and block.get("type") == "text")
-    return INJECTED.sub("", content).strip()
+    cleaned = INJECTED.sub("", content)
+    if keep_indent:
+        return cleaned.lstrip("\r\n").rstrip() if cleaned.strip() else ""
+    return cleaned.strip()
 
 
 def _typed(body):
     """What the user typed: a slash command keeps its arguments, a notice is dropped."""
-    if body.startswith("<command-"):
-        match = COMMAND_ARGS.search(body)
+    head = body.lstrip()
+    if head.startswith("<command-"):
+        match = COMMAND_ARGS.search(head)
         return match.group(1).strip() if match else ""
-    return "" if body.startswith(NOTICES) else body
+    return "" if head.startswith(NOTICES) else body
 
 
 def message(record):
@@ -54,7 +58,7 @@ def message(record):
     elif kind == "task-notification" and _text(content).startswith("<scheduled-task"):
         who, body = OTHER, _text(content)   # a scheduled run's only brief
     elif kind in (None, "human"):
-        who, body = OTHER if record.get("isSidechain") else USER, _typed(_text(content))
+        who, body = OTHER if record.get("isSidechain") else USER, _typed(_text(content, keep_indent=not record.get("isSidechain")))
     elif kind in ("peer", "coordinator"):
         who, body = OTHER, _text(content)
     else:

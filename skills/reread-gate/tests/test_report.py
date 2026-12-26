@@ -61,6 +61,11 @@ class Report(HookCase):
     def test_no_message_raises(self):
         self.assertRaises(ValueError, self.build, [assistant("alone")])
 
+    def test_first_line_indentation_is_preserved_for_real_messages(self):
+        text = self.build([user("   \n  "), user("    x = 2\n    y = 3"), assistant("ok")])
+        user_section = text.split("## YOUR NEWEST")[0]
+        self.assertIn("    x = 2\n    y = 3", user_section)
+
 
 class PluginFiles(unittest.TestCase):
     def test_hook_command_is_harmless_when_the_script_is_gone(self):
