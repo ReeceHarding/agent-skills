@@ -47,6 +47,24 @@ class CheckSkills(unittest.TestCase):
             self.assertEqual(result.returncode, 1, key)
             self.assertIn(f"missing '{key}:'", result.stderr)
 
+    def test_duplicate_required_keys(self):
+        text = "---\nname: wrong\nname: demo\ndescription: Use when testing.\nwhy: It saves a step.\n---\n"
+        result = self.check(text, folder="demo")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("demo:", result.stderr)
+        self.assertIn("name", result.stderr)
+        self.assertIn("line 3", result.stderr)
+
+        same = "---\nname: demo\ndescription: Use when testing.\nwhy: It helps.\nwhy: It helps.\n---\n"
+        result = self.check(same, folder="demo")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("demo:", result.stderr)
+        self.assertIn("why", result.stderr)
+        self.assertIn("line 5", result.stderr)
+
+        control = "---\nname: demo\ndescription: >-\n  Use when testing.\n  name: inner\nwhy: It helps.\n---\n"
+        self.assertEqual(self.check(control, folder="demo").returncode, 0)
+
     def test_bad_shapes(self):
         self.assertEqual(self.check("no block here").returncode, 1)
         self.assertEqual(self.check(GOOD[:40]).returncode, 1)

@@ -13,19 +13,21 @@ NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 BLOCK_MARKERS = ("", ">", ">-", "|", "|-")
 
 
-def frontmatter(text):
+def frontmatter(text, duplicates=None):
     """The top-level keys of the leading --- block, or None without one. Indented lines continue the key above."""
     lines = text.lstrip("\ufeff").splitlines()
     if not lines or lines[0].strip() != "---":
         return None
     fields, key = {}, None
-    for line in lines[1:]:
+    for lineno, line in enumerate(lines[1:], 2):
         if line.strip() == "---":
             return fields
         if line[:1].isspace() and key:
             fields[key] = f"{fields[key]} {line.strip()}".strip()
         elif ":" in line:
             key, value = line.split(":", 1)
+            if duplicates is not None and key in REQUIRED and key in fields:
+                duplicates.append((key, lineno))
             value = value.strip()
             fields[key] = "" if value in BLOCK_MARKERS else value.strip("\"'")
     return None
@@ -35,14 +37,16 @@ def problems(folder):
     name = os.path.basename(folder)
     if os.path.isfile(os.path.join(folder, ".claude-plugin", "plugin.json")):
         return []
+    duplicates = []
     try:
         with open(os.path.join(folder, "SKILL.md"), encoding="utf-8") as handle:
-            fields = frontmatter(handle.read())
+            fields = frontmatter(handle.read(), duplicates)
     except (OSError, UnicodeDecodeError):
         return ["needs a readable UTF-8 file named SKILL.md"]
     if fields is None:
         return ["SKILL.md must start with a --- block that is closed by a second ---"]
-    found = [f"SKILL.md is missing '{key}:'" for key in REQUIRED if not fields.get(key)]
+    found = [f"duplicate '{key}:' on line {lineno}" for key, lineno in duplicates]
+    found += [f"SKILL.md is missing '{key}:'" for key in REQUIRED if not fields.get(key)]
     for field, limit in (("name", 64), ("description", 1024)):
         if len(fields.get(field, "")) > limit:
             found.append(f"{field} must be at most {limit} characters")
