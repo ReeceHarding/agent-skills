@@ -50,9 +50,9 @@ class Results(HookCase):
         self.assertEqual(self.call("Bash", args).returncode, 2)
         self.assertEqual(self.edit().returncode, 2)
 
-    def test_a_partial_read_counts_as_the_readme_says(self):
+    def test_a_partial_read_does_not_count_as_the_readme_says(self):
         self.call("Read", {"file_path": self.report(), "limit": 1})
-        self.assertEqual(self.edit().returncode, 0)
+        self.assertEqual(self.edit().returncode, 2)
 
 
 if __name__ == "__main__":
