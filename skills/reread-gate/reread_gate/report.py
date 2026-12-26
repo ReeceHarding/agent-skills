@@ -47,8 +47,9 @@ def _collect(path):
         found = transcript.message(record)
         if found:
             kind = replies if found[0] == transcript.AGENT else sent
-            kind.pop(found[1], None)
-            kind[found[1]] = found
+            key = (found[0], found[1])
+            kind.pop(key, None)
+            kind[key] = found
         for name, verb in transcript.files_touched(record):
             files[name] = "changed" if files.pop(name, "") == "changed" else verb
     return list(sent.values()), list(replies.values()), list(reversed(files.items()))

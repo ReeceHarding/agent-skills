@@ -38,6 +38,23 @@ class Report(HookCase):
         self.assertNotIn("peer", text.split("## YOUR NEWEST")[0])
         self.assertIn("characters cut", text)
 
+    def test_identical_human_and_peer_messages_keep_their_sections(self):
+        human = user("ship it", origin={"kind": "human"})
+        peer = user("ship it", origin={"kind": "peer"})
+        for records in ([human, peer], [peer, human]):
+            with self.subTest(first=records[0]["origin"]["kind"]):
+                text = self.build(records)
+                latest = text.split("## YOUR NEWEST")[0]
+                agents = text.split("## FROM AGENTS AND BRIEFS")[1].split("## OLDER MESSAGES")[0]
+                self.assertEqual(latest.count("ship it"), 1)
+                self.assertEqual(agents.count("ship it"), 1)
+
+    def test_repeated_user_message_appears_once_at_its_latest_position(self):
+        text = self.build([user("ship it"), user("wait"), user("ship it", timestamp="2026-01-01T00:01:00Z")])
+        latest = text.split("## YOUR NEWEST")[0]
+        self.assertEqual(text.count("ship it"), 1)
+        self.assertLess(latest.index("ship it"), latest.index("wait"))
+
     def test_files_newest_first_and_changed_stays_changed(self):
         text = self.build([user("go"), assistant(tool_use("Edit", "/a/one.py"), tool_use("Read", "/a/two.py")),
                            assistant(tool_use("Read", "/a/one.py"))])
