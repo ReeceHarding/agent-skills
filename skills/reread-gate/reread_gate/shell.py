@@ -26,6 +26,83 @@ def commands(line):
     return [part.strip() for part in (*parts, line[start:]) if part.strip()]
 
 
+def lines_read(line, cwd, count=None):
+    """(path, first, last) for each file files_read finds: the lines printed, counted from 1.
+
+    last is None for the end of the file. A negative first counts back from the end (tail -n 20).
+    A file printed by bytes (head -c), or into a pipe (cat f | head -1), gets an empty span, since
+    which lines reach the reader is unknown. count(path) gives a file's number of lines, or None;
+    sed needs it to tell which lines of a second file it printed, as it numbers the files as one."""
+    if not files_read(line, cwd):
+        return []
+    found = []
+    for command, piped in _with_pipes(line):
+        if CD.fullmatch(command):
+            cwd = os.path.join(cwd, os.path.expanduser(shlex.split(command)[1]))
+            continue
+        words = shlex.split(command)
+        if SED.fullmatch(command):
+            start, _, end = words[2].rstrip("p").partition(",")
+            spans = _sed_spans(int(start), None if end == "$" else int(end or start),
+                               [os.path.join(cwd, os.path.expanduser(word)) for word in words[3:]], count)
+        elif PRINT.fullmatch(command):
+            span, names = _span(words[0], words[1:])
+            spans = [(os.path.join(cwd, os.path.expanduser(word)), *span) for word in names]
+        else:
+            continue
+        found += [(path, 1, 0) if piped else (path, first, last) for path, first, last in spans]
+    return found
+
+
+def _with_pipes(line):
+    """The single commands of one Bash call, each with whether its output goes into a pipe."""
+    line = QUIET.sub("", line)
+    parts, start = [], 0
+    for match in SPLIT.finditer(line):
+        if not match.group(1):
+            parts.append((line[start:match.start()].strip(), match.group(0) == "|"))
+            start = match.end()
+    parts.append((line[start:].strip(), False))
+    return [(command, piped) for command, piped in parts if command]
+
+
+def _sed_spans(start, end, paths, count):
+    """sed -n 'a,bp' numbers the lines of all its files as one stream; give each file its own part."""
+    spans, offset = [], 0
+    for path in paths:
+        if offset is None:  # an earlier file could not be counted: claim nothing
+            spans.append((path, 1, 0))
+            continue
+        spans.append((path, max(1, start - offset), None if end is None else end - offset))
+        if len(paths) > 1:
+            size = count(path) if count else None
+            offset = None if size is None else offset + size
+    return spans
+
+
+def _span(tool, args):
+    """The lines cat, head or tail prints, and the file names it was given."""
+    count, by_bytes, names, at = "10", False, [], 0
+    while at < len(args):
+        word = args[at]
+        if word in ("-n", "-c", "--lines", "--bytes") and at + 1 < len(args):
+            count, by_bytes, at = args[at + 1], word in ("-c", "--bytes"), at + 1
+        elif re.fullmatch(r"-[nc]\+?\d+|--(?:lines|bytes)=\+?\d+", word):
+            count, by_bytes = word.split("=")[-1].lstrip("-nc"), "c" in word[:3] or "bytes" in word
+        elif re.fullmatch(r"-\d+", word):
+            count = word[1:]
+        elif not word.startswith("-"):
+            names.append(word)
+        at += 1
+    if tool == "cat":
+        return (1, None), names
+    if by_bytes or not count.lstrip("+").isdigit() or int(count.lstrip("+")) == 0:  # tail -n 0 prints nothing
+        return (1, 0), names
+    if tool == "head":
+        return (1, int(count)), names
+    return ((int(count), None) if count.startswith("+") else (-int(count), None)), names
+
+
 def files_read(line, cwd):
     """Paths named by cat, head, tail or sed -n. Empty if any command could write or run something else."""
     found = []
