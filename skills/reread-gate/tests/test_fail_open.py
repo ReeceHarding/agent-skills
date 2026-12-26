@@ -1,13 +1,13 @@
 import os
 import unittest
 
-from tests.support import SESSION, HookCase, user
+from tests.support import HookCase, user
 
 
 class FailOpen(HookCase):
     def marker(self, text):
-        os.makedirs(self.state, exist_ok=True)
-        with open(os.path.join(self.state, SESSION + ".json"), "w") as handle:
+        os.makedirs(os.path.dirname(self.state_file(".json")), exist_ok=True)
+        with open(self.state_file(".json"), "w") as handle:
             handle.write(text)
 
     def test_garbage_on_stdin(self):
@@ -39,8 +39,9 @@ class FailOpen(HookCase):
         if os.geteuid() == 0:
             self.skipTest("root can write anywhere")
         self.compact()
-        os.chmod(self.state, 0o500)
-        self.addCleanup(os.chmod, self.state, 0o700)
+        state_folder = os.path.dirname(self.state_file(".json"))
+        os.chmod(state_folder, 0o500)
+        self.addCleanup(os.chmod, state_folder, 0o700)
         self.assertEqual(self.edit().returncode, 0)
         self.assertEqual(self.hook("Stop").returncode, 0)
 
@@ -49,8 +50,8 @@ class FailOpen(HookCase):
             self.marker(text)
             self.assertEqual(self.edit().returncode, 0, text)
             self.assertEqual(self.hook("Stop").returncode, 0, text)
-        os.remove(os.path.join(self.state, SESSION + ".json"))
-        os.mkdir(os.path.join(self.state, SESSION + ".json"))
+        os.remove(self.state_file(".json"))
+        os.mkdir(self.state_file(".json"))
         self.assertEqual(self.edit().returncode, 0)
 
     def test_odd_ids(self):

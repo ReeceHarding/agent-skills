@@ -6,6 +6,8 @@ import sys
 import tempfile
 import unittest
 
+from reread_gate.state import Session
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SESSION = "11111111-2222-3333-4444-555555555555"
 
@@ -60,5 +62,8 @@ class HookCase(unittest.TestCase):
     def read(self, path, **fields):
         return self.call("Read", {"file_path": path}, **fields)
 
-    def report(self, key=SESSION):
-        return os.path.join(self.state, key + ".md")
+    def state_file(self, suffix, session_id=SESSION, agent_id=""):
+        return os.path.join(self.state, "sessions-v2", Session(session_id, agent_id).key + suffix)
+
+    def report(self, session_id=SESSION, agent_id=""):
+        return self.state_file(".md", session_id, agent_id)
