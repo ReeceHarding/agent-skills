@@ -36,7 +36,8 @@ def arm(session, event):
     transcript = own_transcript(session, event)
     text = report.build(transcript)
     state.write(session.report_path, text)
-    required = [os.path.realpath(session.report_path), *extra_files(event)]
+    report_path = os.path.realpath(session.report_path)
+    required = list(dict.fromkeys([report_path, *extra_files(event)]))
     session.save({"open": True, "required": required, "unread": required, "blocked": 0, "stop_blocked": False})
     state.log(session.key, f"armed; {len(required)} file(s) to read")
     return NOTICE.format(files="\n".join(f"  {path}" for path in required))

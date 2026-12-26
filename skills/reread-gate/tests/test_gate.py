@@ -61,6 +61,30 @@ class Flow(HookCase):
         self.assertEqual(self.call("Bash", {"command": "cat TODO.md"}).returncode, 0)
         self.assertEqual(self.edit().returncode, 0)
 
+    def test_duplicate_extra_files_are_listed_once_in_order(self):
+        plan = os.path.join(self.dir, "plan.md")
+        notes = os.path.join(self.dir, "notes.md")
+        for path in (plan, notes):
+            open(path, "w").close()
+        self.env["REREAD_GATE_FILES"] = os.pathsep.join(["plan.md", "./plan.md", "notes.md"])
+        armed = self.compact()
+        real_report = os.path.realpath(self.report())
+        real_plan = os.path.realpath(plan)
+        real_notes = os.path.realpath(notes)
+        expected = [real_report, real_plan, real_notes]
+        listed = [line.strip() for line in armed.stdout.splitlines() if line.startswith("  ")]
+        self.assertEqual(listed, expected)
+        with open(os.path.join(self.state, SESSION + ".json")) as handle:
+            marker = json.load(handle)
+        self.assertEqual(marker["required"], expected)
+        self.assertEqual(marker["unread"], expected)
+        self.read(real_report)
+        self.assertEqual(self.edit().returncode, 2)
+        self.read(real_plan)
+        self.assertEqual(self.edit().returncode, 2)
+        self.read(real_notes)
+        self.assertEqual(self.edit().returncode, 0)
+
     def test_reads_that_finish_at_once_are_all_counted(self):
         names = [f"note{n}.md" for n in range(8)]
         for name in names:
