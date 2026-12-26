@@ -54,5 +54,34 @@ class NonJsonConstants(unittest.TestCase):
         self.assertEqual(json.loads(done.stdout)["result_id"], "RES-0001")
 
 
+class OverlapGroups(unittest.TestCase):
+    def test_overlapping_evidence_stays_in_separate_groups(self):
+        records = [
+            {"id": "VER-A", "verifier": "shared-verifier", "evidence": {}},
+            {
+                "id": "VER-B",
+                "verifier": "shared-verifier",
+                "evidence": {"ci_run": "suite-1/run-42"},
+            },
+            {
+                "id": "VER-C",
+                "verifier": "other-verifier",
+                "evidence": {"ci_run": "suite-1/run-42"},
+            },
+        ]
+        expected = [
+            {"field": "ci_run", "records": ["VER-B", "VER-C"]},
+            {"field": "verifier", "records": ["VER-A", "VER-B"]},
+        ]
+        for ordered in (records, list(reversed(records))):
+            payload = json.dumps(
+                {"result": {"id": "RES-1"}, "verifications": ordered, "gaps": []}
+            )
+            done = run(payload)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            groups = json.loads(done.stdout)["repeated_references"]
+            self.assertEqual(groups, expected)
+
+
 if __name__ == "__main__":
     unittest.main()
