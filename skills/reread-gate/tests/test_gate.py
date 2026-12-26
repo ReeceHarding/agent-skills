@@ -27,6 +27,45 @@ class Flow(HookCase):
         self.call("Bash", {"command": f"cat {self.report()}"}, succeeds=False)
         self.assertEqual(self.edit().returncode, 2)
 
+    def test_a_partial_read_keeps_the_gate_closed(self):
+        self.compact()
+        self.call("Read", {"file_path": self.report(), "limit": 1})
+        blocked = self.edit()
+        self.assertEqual(blocked.returncode, 2)
+        self.assertIn("read so far: lines 1-1", blocked.stderr)
+        self.call("Read", {"file_path": self.report(), "offset": 2})
+        self.assertEqual(self.edit().returncode, 0)
+
+    def test_shell_reads_that_cover_the_file_together_open_the_gate(self):
+        self.compact()
+        self.call("Bash", {"command": f"head -1 {self.report()}"})
+        self.call("Bash", {"command": f"head -c 50000 {self.report()}"})
+        self.assertEqual(self.edit().returncode, 2)
+        self.call("Bash", {"command": f"tail -n +2 {self.report()}"})
+        self.assertEqual(self.edit().returncode, 0)
+
+    def test_reads_that_add_no_lines_do_not_hold_off_giving_up(self):
+        self.compact()
+        for _ in range(25):  # more than GIVE_UP_AFTER: head -1 adds nothing after the first time
+            self.call("Bash", {"command": f"head -1 {self.report()}"})
+            last = self.edit()
+        self.assertEqual(last.returncode, 0)
+
+    def test_a_read_that_came_back_cut_off_counts_only_the_lines_returned(self):
+        self.compact()
+        self.call("Read", {"file_path": self.report()}, tool_response={"file": {"startLine": 1, "numLines": 1}})
+        blocked = self.edit()
+        self.assertEqual(blocked.returncode, 2)
+        self.assertIn("read so far: lines 1-1", blocked.stderr)
+
+    def test_piped_and_empty_reads_do_not_count(self):
+        self.compact()
+        for command in (f"cat {self.report()} | head -1", f"cat {self.report()} | wc -l", f"tail -n 0 {self.report()}"):
+            self.call("Bash", {"command": command})
+        blocked = self.edit()
+        self.assertEqual(blocked.returncode, 2)
+        self.assertNotIn("read so far", blocked.stderr)
+
     def test_only_reading_the_reread_file_is_pre_approved(self):
         open(os.path.join(self.dir, "TODO.md"), "w").close()
         self.env["REREAD_GATE_FILES"] = "TODO.md"
