@@ -55,8 +55,13 @@ def problems(folder):
 
 def main(argv):
     root = argv[0] if argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills")
+    try:
+        entries = sorted(os.listdir(root))
+    except OSError as error:
+        print(f"{root}: {error.strerror or error}", file=sys.stderr)
+        return 1
     failures = []
-    for entry in sorted(os.listdir(root)):
+    for entry in entries:
         path = os.path.join(root, entry)
         if not os.path.isdir(path):
             failures.append(f"{entry}: put each skill in its own folder, skills/<name>/SKILL.md")

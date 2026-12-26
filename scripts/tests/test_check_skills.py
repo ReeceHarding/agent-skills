@@ -54,6 +54,31 @@ class CheckSkills(unittest.TestCase):
         self.assertEqual(self.check(GOOD, folder="other-name").returncode, 1)
         self.assertEqual(self.check(GOOD.replace("my-skill", "My Skill"), folder="My Skill").returncode, 1)
 
+    def test_missing_and_non_directory_roots(self):
+        with tempfile.TemporaryDirectory() as root:
+            missing = os.path.join(root, "missing-folder")
+            result = subprocess.run([sys.executable, SCRIPT, missing], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, "")
+            self.assertIn(missing, result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
+            plain = os.path.join(root, "README.md")
+            with open(plain, "w", encoding="utf-8") as handle:
+                handle.write("not a folder\n")
+            result = subprocess.run([sys.executable, SCRIPT, plain], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, "")
+            self.assertIn(plain, result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
+            valid_dir = os.path.join(root, "valid-skills")
+            os.mkdir(valid_dir)
+            result = subprocess.run([sys.executable, SCRIPT, valid_dir], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0)
+            self.assertIn("skills: shape ok", result.stdout)
+            self.assertEqual(result.stderr, "")
+
 
 if __name__ == "__main__":
     unittest.main()
