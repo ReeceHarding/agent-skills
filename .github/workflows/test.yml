@@ -10,6 +10,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 scripts/check_skills.py
+  manifests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm install --global @anthropic-ai/claude-code@2.1.358
+      - run: claude plugin validate . --strict
+      - run: claude plugin validate skills/reread-gate --strict
   unittest:
     strategy:
       fail-fast: false
