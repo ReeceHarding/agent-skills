@@ -43,6 +43,9 @@ def problems(folder):
     if fields is None:
         return ["SKILL.md must start with a --- block that is closed by a second ---"]
     found = [f"SKILL.md is missing '{key}:'" for key in REQUIRED if not fields.get(key)]
+    for field, limit in (("name", 64), ("description", 1024)):
+        if len(fields.get(field, "")) > limit:
+            found.append(f"{field} must be at most {limit} characters")
     if not NAME.fullmatch(name):
         found.append("folder name must be lowercase words joined by hyphens")
     if fields.get("name") not in (None, "", name):
