@@ -44,6 +44,19 @@ These steps are for you or your AI agent (Claude Code, Codex or any other). No o
 
 Pick a [good first issue](https://github.com/ReeceHarding/agent-skills/contribute) and comment that you are taking it, or fix something that broke or confused you. Get the repo as in step 3, change one thing, add or update a test if behavior changed, run `sh scripts/test.sh`, and open a pull request.
 
+### Run one test
+
+Start each command at the repository root. The parentheses keep the directory change local to that command.
+
+```sh
+# Skill checker
+(cd scripts && python3 -m unittest -v tests.test_check_skills.CheckSkills.test_a_minimal_skill_passes)
+# Reread plugin
+(cd skills/reread-gate && python3 -m unittest -v tests.test_report.Report.test_no_message_raises)
+```
+
+Look for the test name, `Ran 1 test` and `OK`. Discovery from the root can print `OK` after running zero tests. Finish with `sh scripts/test.sh` to check all skills.
+
 ## What gets merged
 
 A skill that someone really uses and that a stranger could use too, or a change that fixes a real problem or makes a skill clearer. A wrong or missing sentence in the docs counts if it would mislead someone. Pull requests made only to have a merged pull request (rewording, reformatting, adding your name) are closed.
