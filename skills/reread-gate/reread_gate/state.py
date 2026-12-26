@@ -1,5 +1,6 @@
 """Where the gate keeps its files: one marker and one reread file per session or subagent."""
 import contextlib
+import hashlib
 import json
 import os
 import time
@@ -22,7 +23,14 @@ class Session:
 
     def __init__(self, session_id, agent_id=""):
         self.session_id, self.agent_id = session_id, agent_id
-        self.key = f"{session_id}.{agent_id}" if agent_id else session_id
+        # NUL cannot occur in an accepted ID; hashing the pair keeps even two
+        # maximum-length IDs within filename limits, on case-insensitive disks too.
+        self.key = hashlib.sha256(f"{session_id}\0{agent_id}".encode("ascii")).hexdigest()
+
+    @property
+    def state_folder(self):
+        # The old flat keys were ambiguous; never open or migrate them as a new session.
+        return os.path.join(folder(), "sessions-v2")
 
     @classmethod
     def from_event(cls, event):
@@ -34,11 +42,11 @@ class Session:
 
     @property
     def marker_path(self):
-        return os.path.join(folder(), self.key + ".json")
+        return os.path.join(self.state_folder, self.key + ".json")
 
     @property
     def report_path(self):
-        return os.path.join(folder(), self.key + ".md")
+        return os.path.join(self.state_folder, self.key + ".md")
 
     def load(self):
         """The open marker, or None when there is none or the reread is done."""
@@ -59,7 +67,7 @@ class Session:
         Claude Code can run several reads at once, and their hooks would otherwise each save a copy
         of the marker that is missing the others' reads."""
         import fcntl  # not on Windows, where the hook never gets this far
-        os.makedirs(folder(), exist_ok=True)
+        os.makedirs(self.state_folder, exist_ok=True)
         with open(self.marker_path + ".lock", "a", encoding="utf-8") as handle:
             fcntl.flock(handle, fcntl.LOCK_EX)
             yield
