@@ -23,6 +23,23 @@ class CheckSkills(unittest.TestCase):
         text = '---\r\nname: "my-skill"\r\ndescription: >-\r\n  Use when\r\n  testing.\r\nwhy: It helps.\r\n---\r\n'
         self.assertEqual(self.check(text).returncode, 0)
 
+    def test_name_length(self):
+        name = "a" * 64
+        self.assertEqual(self.check(GOOD.replace("my-skill", name), folder=name).returncode, 0)
+        name += "a"
+        result = self.check(GOOD.replace("my-skill", name), folder=name)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f"{name}: name must be at most 64 characters", result.stderr)
+
+    def test_folded_description_length(self):
+        # Folding adds one space between the two lines.
+        description = ">-\n  " + "é" * 512 + "\n  " + "b" * 511
+        text = GOOD.replace("Use when testing.", description)
+        self.assertEqual(self.check(text).returncode, 0)
+        result = self.check(GOOD.replace("Use when testing.", description + "b"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("my-skill: description must be at most 1024 characters", result.stderr)
+
     def test_each_required_key(self):
         for key in ("name", "description", "why"):
             text = "\n".join(line for line in GOOD.splitlines() if not line.startswith(key + ":"))
