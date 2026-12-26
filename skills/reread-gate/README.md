@@ -107,16 +107,16 @@ Clone the repo, then add this to `~/.claude/settings.json`, with your own path. 
 {
   "hooks": {
     "SessionStart": [
-      {"matcher": "compact", "hooks": [{"type": "command", "command": "test -f /path/to/agent-skills/skills/reread-gate/reread.py && exec python3 /path/to/agent-skills/skills/reread-gate/reread.py || exit 0"}]}
+      {"matcher": "compact", "hooks": [{"type": "command", "command": "test -f \"/path/to/agent-skills/skills/reread-gate/reread.py\" && exec python3 \"/path/to/agent-skills/skills/reread-gate/reread.py\" || exit 0"}]}
     ],
     "PreToolUse": [
-      {"hooks": [{"type": "command", "command": "test -f /path/to/agent-skills/skills/reread-gate/reread.py && exec python3 /path/to/agent-skills/skills/reread-gate/reread.py || exit 0", "timeout": 10}]}
+      {"hooks": [{"type": "command", "command": "test -f \"/path/to/agent-skills/skills/reread-gate/reread.py\" && exec python3 \"/path/to/agent-skills/skills/reread-gate/reread.py\" || exit 0", "timeout": 10}]}
     ],
     "PostToolUse": [
-      {"matcher": "Read|Bash", "hooks": [{"type": "command", "command": "test -f /path/to/agent-skills/skills/reread-gate/reread.py && exec python3 /path/to/agent-skills/skills/reread-gate/reread.py || exit 0", "timeout": 10}]}
+      {"matcher": "Read|Bash", "hooks": [{"type": "command", "command": "test -f \"/path/to/agent-skills/skills/reread-gate/reread.py\" && exec python3 \"/path/to/agent-skills/skills/reread-gate/reread.py\" || exit 0", "timeout": 10}]}
     ],
     "Stop": [
-      {"hooks": [{"type": "command", "command": "test -f /path/to/agent-skills/skills/reread-gate/reread.py && exec python3 /path/to/agent-skills/skills/reread-gate/reread.py || exit 0", "timeout": 10}]}
+      {"hooks": [{"type": "command", "command": "test -f \"/path/to/agent-skills/skills/reread-gate/reread.py\" && exec python3 \"/path/to/agent-skills/skills/reread-gate/reread.py\" || exit 0", "timeout": 10}]}
     ]
   }
 }
