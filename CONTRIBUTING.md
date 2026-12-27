@@ -27,7 +27,7 @@ These steps are for you or your AI agent (Claude Code, Codex or any other). No o
 
    Scripts and other files the skill needs can sit in the same folder.
 5. **Clean it.** Remove secrets, keys, tokens, private paths (such as your home folder), and private names of people, companies and projects. Read every file you are adding.
-6. **Check the shape:** `python3 scripts/check_skills.py`
+6. **Check the shape:** `python3 scripts/check_skills.py` Then try the skill with a normal request, an unclear one, and one outside the skill scope.
 7. **Agent: show your owner the final files and get a yes.** A pull request is public.
 8. **Open the pull request:**
 
