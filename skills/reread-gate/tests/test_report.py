@@ -83,6 +83,19 @@ class Report(HookCase):
         user_section = text.split("## YOUR NEWEST")[0]
         self.assertIn("    x = 2\n    y = 3", user_section)
 
+    def test_oversized_latest_reply_keeps_marked_excerpt(self):
+        for body in ("LATEST " + "a" * 5000, "LATEST " + "人" * 1500):
+            with self.subTest(prefix=body[:12]):
+                text = self.build([user("go"), assistant("short"), assistant(body)])
+                replies_section = text.split("## YOUR NEWEST REPLIES\n")[1].split("\n## FILES WORKED ON")[0]
+                self.assertIn("LATEST", replies_section)
+                self.assertIn("truncated to fit reply budget", replies_section)
+                self.assertLessEqual(len(replies_section.encode("utf-8")), report.REPLIES_MAX)
+        fit = self.build([user("go"), assistant("fits fine")])
+        replies_section = fit.split("## YOUR NEWEST REPLIES\n")[1].split("\n## FILES WORKED ON")[0]
+        self.assertIn("fits fine", replies_section)
+        self.assertNotIn("truncated to fit reply budget", replies_section)
+
 
 class PluginFiles(unittest.TestCase):
     def test_hook_command_is_harmless_when_the_script_is_gone(self):
