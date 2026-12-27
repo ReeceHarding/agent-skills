@@ -60,6 +60,33 @@ class Report(HookCase):
                            assistant(tool_use("Read", "/a/one.py"))])
         self.assertIn("- changed /a/one.py\n- read /a/two.py\n", text)
 
+    def test_failed_edit_is_excluded_without_dropping_prior_success_or_legacy_calls(self):
+        def edit(call_id, path):
+            return {"type": "tool_use", "id": call_id, "name": "Edit", "input": {"file_path": path}}
+
+        def result(call_id, is_error):
+            return {"type": "tool_result", "tool_use_id": call_id, "is_error": is_error, "content": "x"}
+
+        # Single failed edit across an intervening message.
+        text = self.build([user("go"), assistant(edit("e1", "notes.md")), user("wait"), user([result("e1", True)])])
+        self.assertNotIn("notes.md", text.split("## FILES WORKED ON")[1])
+
+        # Success followed by a failed retry keeps the earlier success.
+        text = self.build([user("go"), assistant(edit("e1", "notes.md")), user([result("e1", False)]),
+                           assistant(edit("e2", "notes.md")), user([result("e2", True)])])
+        self.assertIn("- changed notes.md\n", text.split("## FILES WORKED ON")[1])
+
+        # Interleaved calls: failed first call excluded, successful second call kept.
+        text = self.build([user("go"), assistant(edit("a1", "fail.md"), edit("a2", "ok.md")),
+                           user("note"), user([result("a2", False), result("a1", True)])])
+        files_section = text.split("## FILES WORKED ON")[1]
+        self.assertNotIn("fail.md", files_section)
+        self.assertIn("- changed ok.md\n", files_section)
+
+        # Legacy transcript without any tool_result keeps existing behavior.
+        text = self.build([user("go"), assistant(tool_use("Edit", "legacy.md"))])
+        self.assertIn("- changed legacy.md\n", text.split("## FILES WORKED ON")[1])
+
     def test_files_a_shell_command_changed_are_listed(self):
         def bash(command):
             return {"type": "tool_use", "name": "Bash", "input": {"command": command}}
