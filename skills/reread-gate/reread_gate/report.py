@@ -45,7 +45,7 @@ def build(path):
 
 def _collect(path):
     """(messages sent to the agent, its replies, files worked on newest first). A repeated message counts once."""
-    sent, replies, files = {}, {}, {}
+    sent, replies, files, calls, failed_ids = {}, {}, {}, [], set()
     for record in transcript.records(path):
         found = transcript.message(record)
         if found:
@@ -53,8 +53,16 @@ def _collect(path):
             key = (found[0], found[1])
             kind.pop(key, None)
             kind[key] = found
-        for name, verb in transcript.files_touched(record):
-            files[name] = "changed" if files.pop(name, "") == "changed" else verb
+        for call_id, name, verb in transcript.file_calls(record):
+            calls.append((call_id, name, verb))
+        for call_id, is_error in transcript.tool_results(record):
+            if is_error:
+                failed_ids.add(call_id)
+    # Calls without a matching error result (including legacy transcripts without tool_result records) remain listed.
+    for call_id, name, verb in calls:
+        if call_id is not None and call_id in failed_ids:
+            continue
+        files[name] = "changed" if files.pop(name, "") == "changed" else verb
     return list(sent.values()), list(replies.values()), list(reversed(files.items()))
 
 
