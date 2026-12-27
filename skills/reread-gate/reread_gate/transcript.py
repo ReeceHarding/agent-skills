@@ -7,7 +7,7 @@ from reread_gate import shell
 USER, OTHER, AGENT = "USER", "FROM ANOTHER AGENT OR THE TASK BRIEF", "YOU"
 FILE_TOOLS = {"Read": "read", "Edit": "changed", "Write": "changed", "NotebookEdit": "changed"}
 # Text Claude Code writes into the user's turn by itself. None of it is something the user said.
-NOTICES = ("<task-notification", "<local-command", "<bash-", "[Request interrupted", "Caveat:",
+NOTICES = ("<task-notification", "<local-command", "<bash-", "[Request interrupted", "Caveat: The messages below were generated",
            "This session is being continued", "Stop hook feedback", "Base directory for this skill",
            "Continue from where you left off")
 INJECTED = re.compile(r"<(system-reminder|ide_\w+)>.*?</\1>", re.S)
@@ -40,12 +40,14 @@ def _text(content, keep_indent=False):
     return cleaned.strip()
 
 
-def _typed(body):
+def _typed(body, origin_kind=None):
     """What the user typed: a slash command keeps its arguments, a notice is dropped."""
     head = body.lstrip()
     if head.startswith("<command-"):
         match = COMMAND_ARGS.search(head)
         return match.group(1).strip() if match else ""
+    if origin_kind == "human":
+        return body
     return "" if head.startswith(NOTICES) else body
 
 
@@ -63,7 +65,7 @@ def message(record):
     elif kind == "task-notification" and _text(content).startswith("<scheduled-task"):
         who, body = OTHER, _text(content)   # a scheduled run's only brief
     elif kind in (None, "human"):
-        who, body = OTHER if record.get("isSidechain") else USER, _typed(_text(content, keep_indent=not record.get("isSidechain")))
+        who, body = OTHER if record.get("isSidechain") else USER, _typed(_text(content, keep_indent=not record.get("isSidechain")), origin_kind=kind)
     elif kind in ("peer", "coordinator"):
         who, body = OTHER, _text(content)
     else:
