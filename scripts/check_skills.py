@@ -11,7 +11,7 @@ import sys
 REQUIRED = ("name", "description", "why")
 NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 BLOCK_MARKERS = ("", ">", ">-", "|", "|-")
-HOME_PATH = re.compile(r"/(?:Users|home)/(?!<[^/\s>]+>)[A-Za-z0-9._-]+/")
+HOME_PATH = re.compile(r"(?<![\w.-])/(?:Users|home)/(?!<[^/\s>]+>)[A-Za-z0-9._-]+/")
 
 
 def home_path_problems(folder):
