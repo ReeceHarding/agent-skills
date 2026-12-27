@@ -6,20 +6,20 @@ These steps are for you or your AI agent (Claude Code, Codex or any other). No o
 
 1. **Agent: ask your owner which skill.** Do not pick one for them. A skill is a set of instructions for an agent that they really use.
 2. **Check it may be shared.** Share only what your owner wrote or has the right to share. If someone else wrote it, or part of it, add `source:` (a link) and `license:` to the block in step 4, keep any license file it came with, and do not add it if the license does not allow copying. Your owner's own work is shared under this repo's MIT license.
-3. **Get the repo.** With the GitHub CLI:
+3. **Get the repo.** This example uses the fictional skill name `tidy-reading-notes`. Replace that name consistently in the branch, folder, frontmatter and pull request title with the name of the skill your owner chose. With the GitHub CLI:
 
    ```sh
    gh repo fork ReeceHarding/agent-skills --clone
    cd agent-skills
-   git switch -c add-<name>
+   git switch -c add-tidy-reading-notes
    ```
 
    Already inside a clone of this repo? Run `gh repo fork --remote` there instead of the first two lines. No `gh`? Fork on github.com and `git clone` your fork.
-4. **Add `skills/<name>/SKILL.md`.** `<name>` is lowercase words joined by hyphens and not already in `skills/`. It starts like this, followed by the skill's instructions:
+4. **Add `skills/tidy-reading-notes/SKILL.md`.** Your actual skill name is lowercase words joined by hyphens and not already in `skills/`. It starts like this, followed by the skill's instructions:
 
    ```markdown
    ---
-   name: <name>
+   name: tidy-reading-notes
    description: What it does and when an agent should use it.
    why: One line on why it helps.
    ---
@@ -28,17 +28,17 @@ These steps are for you or your AI agent (Claude Code, Codex or any other). No o
    Scripts and other files the skill needs can sit in the same folder.
 5. **Clean it.** Remove secrets, keys, tokens, private paths (such as your home folder), and private names of people, companies and projects. Read every file you are adding.
 6. **Check the shape:** `python3 scripts/check_skills.py` Then try the skill with a normal request, an unclear one, and one outside the skill scope.
-7. **Agent: show your owner the final files and get a yes.** A pull request is public.
+7. **Agent: show your owner the final files, proposed title and filled-in pull request answers and get a yes before pushing or opening the pull request.** Review the draft answers in a file outside the repository, such as `"$HOME/agent-skills-pr-answers.md"` (a filled-in copy of `.github/pull_request_template.md`). A pull request is public.
 8. **Open the pull request:**
 
    ```sh
-   git add skills/<name>
-   git commit -m "Add <name> skill"
+   git add skills/tidy-reading-notes
+   git commit -m "Add tidy-reading-notes skill"
    git push -u origin HEAD
-   gh pr create --repo ReeceHarding/agent-skills --title "Add <name> skill" --body-file <your answers>
+   gh pr create --repo ReeceHarding/agent-skills --title "Add tidy-reading-notes skill" --body-file "$HOME/agent-skills-pr-answers.md"
    ```
 
-   `<your answers>` is a file outside the repo: a copy of `.github/pull_request_template.md`, filled in. No `gh`? Push to your fork, then use the "Compare & pull request" button on github.com.
+   Replace the quoted example answers path with the actual reviewed file outside your clone. No `gh`? Push to your fork, then use the "Compare & pull request" button on github.com.
 
 ## Fix or improve something
 
