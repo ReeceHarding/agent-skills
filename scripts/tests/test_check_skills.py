@@ -31,6 +31,13 @@ class CheckSkills(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn(f"{name}: name must be at most 64 characters", result.stderr)
 
+    def test_long_name_in_short_folder_reports_both_problems(self):
+        declared = "b" * 65
+        result = self.check(GOOD.replace("my-skill", declared), folder="my-skill")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("name must be at most 64 characters", result.stderr)
+        self.assertIn("must match the folder name", result.stderr)
+
     def test_folded_description_length(self):
         # Folding adds one space between the two lines.
         description = ">-\n  " + "é" * 512 + "\n  " + "b" * 511
