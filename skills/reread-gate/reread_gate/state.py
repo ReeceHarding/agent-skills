@@ -131,7 +131,7 @@ def prune(state_folder=None, keep_key=None, now=None):
                 os.unlink(path)
         except OSError:
             pass
-    _trim_log(os.path.join(target, "gate.log"))
+    _trim_log(os.path.join(folder(), "gate.log"))
 
 
 def _trim_log(path, max_lines=LOG_MAX_LINES):
