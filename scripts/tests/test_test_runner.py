@@ -217,3 +217,75 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
         self.assertIn("== skills/linked-package", passed.stdout)
         self.assertIn("Ran 1 test", passed.stderr)
+
+    def test_relative_python_with_space_absolute_and_default(self):
+        skill = self.skill("interp-check")
+        tests = skill / "tests"
+        tests.mkdir()
+        (tests / "__init__.py").touch()
+        test_file = tests / "test_interp.py"
+        test_file.write_text(
+            "import unittest\nclass Ok(unittest.TestCase):\n"
+            "    def test_ok(self):\n        self.assertTrue(True)\n",
+            encoding="utf-8",
+        )
+        log = self.root / "calls.log"
+        # Relative path containing a space
+        venv_dir = self.root / "my venv"
+        venv_dir.mkdir()
+        wrapper = venv_dir / "py"
+        wrapper.write_text(
+            f'#!/bin/sh\nprintf "%s\\n" "$PWD|$*" >> "{log}"\nexec "{sys.executable}" "$@"\n',
+            encoding="utf-8",
+        )
+        wrapper.chmod(0o755)
+        res = subprocess.run(
+            ["sh", "scripts/test.sh"], cwd=self.root,
+            env={"PATH": os.environ["PATH"], "HOME": str(self.root),
+                 "PYTHON": "./my venv/py", "PYTHONDONTWRITEBYTECODE": "1"},
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        lines = log.read_text(encoding="utf-8").splitlines()
+        self.assertTrue(any("check_skills.py" in line for line in lines), lines)
+        self.assertTrue(any("interp-check" in line for line in lines), lines)
+
+        # Absolute path still works and propagates test failures
+        test_file.write_text(
+            "import unittest\nclass Bad(unittest.TestCase):\n"
+            "    def test_bad(self):\n        self.fail('relative-interp-failure')\n",
+            encoding="utf-8",
+        )
+        failed = subprocess.run(
+            ["sh", "scripts/test.sh"], cwd=self.root,
+            env={"PATH": os.environ["PATH"], "HOME": str(self.root),
+                 "PYTHON": str(wrapper), "PYTHONDONTWRITEBYTECODE": "1"},
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(failed.returncode, 1, failed.stdout + failed.stderr)
+        self.assertIn("relative-interp-failure", failed.stderr)
+
+        # Default command (PYTHON unset) uses bare python3 from PATH
+        test_file.write_text(
+            "import unittest\nclass Ok(unittest.TestCase):\n"
+            "    def test_ok(self):\n        self.assertTrue(True)\n",
+            encoding="utf-8",
+        )
+        bin_dir = self.root / "fake-bin"
+        bin_dir.mkdir()
+        default_log = self.root / "default.log"
+        fake_py3 = bin_dir / "python3"
+        fake_py3.write_text(
+            f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{default_log}"\nexec "{sys.executable}" "$@"\n',
+            encoding="utf-8",
+        )
+        fake_py3.chmod(0o755)
+        default_res = subprocess.run(
+            ["sh", "scripts/test.sh"], cwd=self.root,
+            env={"PATH": str(bin_dir) + os.pathsep + os.environ["PATH"],
+                 "HOME": str(self.root), "PYTHONDONTWRITEBYTECODE": "1"},
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(default_res.returncode, 0, default_res.stdout + default_res.stderr)
+        default_lines = default_log.read_text(encoding="utf-8").splitlines()
+        self.assertTrue(any("check_skills.py" in line for line in default_lines), default_lines)
