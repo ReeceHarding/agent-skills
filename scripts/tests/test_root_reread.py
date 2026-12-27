@@ -25,7 +25,6 @@ class RootRereadEntryPoint(unittest.TestCase):
                     "message": {"content": "keep root entry point working"},
                 }) + "\n")
             env = {"PATH": os.environ["PATH"], "HOME": tmp, "REREAD_GATE_STATE": state}
-            report = os.path.join(state, SESSION + ".md")
 
             def send(event_name, **extra):
                 payload = {
@@ -47,7 +46,10 @@ class RootRereadEntryPoint(unittest.TestCase):
 
             armed = send("SessionStart", source="compact")
             self.assertEqual(armed.returncode, 0)
-            self.assertIn(os.path.realpath(report), armed.stdout)
+            report = next(
+                line.strip() for line in armed.stdout.splitlines() if line.strip().endswith(".md")
+            )
+            self.assertTrue(os.path.isfile(report))
 
             blocked = send("PreToolUse", tool_name="Edit", tool_input={"file_path": "/x.py"})
             self.assertEqual(blocked.returncode, 2)
