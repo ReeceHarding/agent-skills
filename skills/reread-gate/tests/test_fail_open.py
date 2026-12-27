@@ -22,6 +22,21 @@ class FailOpen(HookCase):
         self.compact()
         self.assertEqual(self.edit().returncode, 0)
 
+    def test_failed_second_compaction_clears_previous_marker(self):
+        missing = os.path.join(self.dir, "missing.jsonl")
+        empty = os.path.join(self.dir, "empty.jsonl")
+        open(empty, "w", encoding="utf-8").close()
+        for bad_path in (missing, empty):
+            self.compact()
+            self.assertEqual(self.edit().returncode, 2)
+            self.compact(session_id="other")
+            self.assertEqual(self.compact(transcript_path=bad_path).returncode, 0, bad_path)
+            self.assertEqual(self.edit().returncode, 0, bad_path)
+            self.assertEqual(self.hook("Stop").returncode, 0, bad_path)
+            self.assertEqual(self.edit(session_id="other").returncode, 2, bad_path)
+        self.compact()
+        self.assertEqual(self.edit().returncode, 2)
+
     def test_broken_transcript_lines_are_skipped(self):
         with open(self.transcript, "wb") as handle:
             handle.write(b'\xff\xfe\n[1]\n"x"\n{"type":"user","message":{"content":"hi \\ud800"}}\n')

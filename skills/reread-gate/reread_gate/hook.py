@@ -24,11 +24,22 @@ def main():
         if name == "Stop":
             return _refuse(_stop(session, event))
         if name == "SessionStart" and event.get("source") == "compact":
-            from reread_gate import arm
-            print(arm.arm(session, event))
+            _compact(session, event)
     except Exception as error:  # fail open: a bug must never stop the user's session
         state.log("-", f"failed open: {error!r}")
     return 0
+
+
+def _compact(session, event):
+    from reread_gate import arm
+    try:
+        print(arm.arm(session, event))
+    except Exception:
+        if session.load() is not None:
+            with session.locked():
+                if session.load() is not None:
+                    session.save({"open": False, "required": [], "unread": [], "blocked": 0, "stop_blocked": False})
+        raise
 
 
 def _check(session, event):
