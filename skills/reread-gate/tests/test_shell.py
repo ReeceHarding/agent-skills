@@ -37,7 +37,10 @@ class Writes(unittest.TestCase):
                                  ("sort < in.txt > out.txt", ["/s/out.txt"]),
                                  ("echo hi >| force.txt", ["/s/force.txt"]),
                                  ("echo hi >|force.txt", ["/s/force.txt"]),
-                                 ("echo hi | tee log", ["/s/log"])):
+                                 ("echo hi | tee log", ["/s/log"]),
+                                 ("echo ok > my\\ notes.txt", ["/s/my notes.txt"]),
+                                 ("echo ok > 'part'2.txt", ["/s/part2.txt"]),
+                                 ("echo ok > 'full name.txt'", ["/s/full name.txt"])):
             self.assertEqual(files_written(command, "/s"), written, command)
 
     def test_reads_and_quoted_arrows_are_not_writes(self):
