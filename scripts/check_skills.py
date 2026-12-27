@@ -11,6 +11,24 @@ import sys
 REQUIRED = ("name", "description", "why")
 NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 BLOCK_MARKERS = ("", ">", ">-", "|", "|-")
+HOME_PATH = re.compile(r"/(?:Users|home)/(?!<[^/\s>]+>)[A-Za-z0-9._-]+/")
+
+
+def home_path_problems(folder):
+    """Report private /Users/<real>/ or /home/<real>/ paths with file and line."""
+    found = []
+    for dirpath, _, filenames in os.walk(folder):
+        for filename in sorted(filenames):
+            full = os.path.join(dirpath, filename)
+            rel = os.path.relpath(full, folder).replace(os.sep, "/")
+            try:
+                with open(full, encoding="utf-8") as handle:
+                    for lineno, line in enumerate(handle, 1):
+                        if HOME_PATH.search(line):
+                            found.append(f"{rel}:{lineno}: contains a private home folder path")
+            except (OSError, UnicodeDecodeError):
+                continue
+    return found
 
 
 def frontmatter(text, duplicates=None):
@@ -54,6 +72,7 @@ def problems(folder):
         found.append("folder name must be lowercase words joined by hyphens")
     if fields.get("name") not in (None, "", name):
         found.append(f"'name: {fields['name']}' must match the folder name '{name}'")
+    found += home_path_problems(folder)
     return found
 
 

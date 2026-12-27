@@ -104,6 +104,17 @@ class CheckSkills(unittest.TestCase):
             self.assertIn("skills: shape ok", result.stdout)
             self.assertEqual(result.stderr, "")
 
+    def test_private_home_folder_paths_fail_and_placeholders_pass(self):
+        for path in ("/Users/alice/notes.md", "/home/bob/.config/app"):
+            result = self.check(GOOD + f"\nRead {path}\n")
+            self.assertEqual(result.returncode, 1, path)
+            self.assertIn("SKILL.md:9", result.stderr)
+            self.assertIn("home folder path", result.stderr)
+
+        for placeholder in ("/Users/<name>/notes.md", "/home/<user>/.config/app"):
+            result = self.check(GOOD + f"\nRead {placeholder}\n")
+            self.assertEqual(result.returncode, 0, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
