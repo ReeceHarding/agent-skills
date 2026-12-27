@@ -88,7 +88,7 @@ def file_calls(record):
                 yield call_id, str(path), FILE_TOOLS[tool_name]
         elif tool_name == "Bash":
             for path in shell.files_written(str(args.get("command") or ""), str(record.get("cwd") or "")):
-                yield call_id, path, "changed"
+                yield None, path, "changed"  # a command can write a file and still exit nonzero
 
 
 def tool_results(record):
