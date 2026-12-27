@@ -274,6 +274,67 @@ class Stop(HookCase):
         self.read(self.report())
         self.assertEqual(self.hook("Stop").returncode, 0)
 
+    def test_late_stop_does_not_overwrite_completed_reread(self):
+        import contextlib
+        from reread_gate import gate, hook
+
+        class LockingSession:
+            key = "lock-test"
+            agent_id = ""
+
+            def __init__(self, marker):
+                self.marker = dict(marker)
+                self.lock_depth = 0
+                self.on_first_load = None
+
+            def load(self):
+                if self.on_first_load is not None:
+                    callback, self.on_first_load = self.on_first_load, None
+                    callback()
+                return dict(self.marker) if self.marker.get("open") else None
+
+            def save(self, marker):
+                self.marker = dict(marker)
+
+            @contextlib.contextmanager
+            def locked(self):
+                self.lock_depth += 1
+                try:
+                    yield
+                finally:
+                    self.lock_depth -= 1
+
+        report_path = os.path.realpath(self.report())
+        session = LockingSession({
+            "open": True,
+            "required": [report_path],
+            "unread": [report_path],
+            "blocked": 0,
+            "stop_blocked": False,
+        })
+
+        # Simulate the final Read finishing between Stop's initial load and lock acquisition.
+        def finish_read():
+            with session.locked():
+                gate.record(session, session.load(), {"tool_name": "Read", "tool_input": {"file_path": report_path}})
+
+        session.on_first_load = finish_read
+        self.assertIsNone(hook._stop(session, {}))
+        self.assertFalse(session.marker["open"])
+        self.assertEqual(session.marker["unread"], [])
+
+        # Confirm Stop still refuses a premature reply exactly once when open.
+        open_session = LockingSession({
+            "open": True,
+            "required": [report_path],
+            "unread": [report_path],
+            "blocked": 0,
+            "stop_blocked": False,
+        })
+        self.assertIsNotNone(hook._stop(open_session, {}))
+        self.assertIsNone(hook._stop(open_session, {}))
+        self.assertTrue(open_session.marker["stop_blocked"])
+
 
 class OffSwitch(HookCase):
     def test_off_neither_arms_nor_blocks(self):

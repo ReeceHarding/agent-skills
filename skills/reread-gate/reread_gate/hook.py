@@ -69,11 +69,16 @@ def _record(session, event):
 
 
 def _stop(session, event):
-    marker = session.load()
-    if marker is None or event.get("stop_hook_active") or session.agent_id:
+    if event.get("stop_hook_active") or session.agent_id:
+        return None
+    if session.load() is None:
         return None
     from reread_gate import gate
-    return gate.stop(session, marker)
+    with session.locked():
+        marker = session.load()  # reloaded inside the lock so a completed read stays complete
+        if marker is None:
+            return None
+        return gate.stop(session, marker)
 
 
 def _refuse(message):
