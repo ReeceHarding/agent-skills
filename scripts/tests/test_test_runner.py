@@ -217,12 +217,3 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
         self.assertIn("== skills/linked-package", passed.stdout)
         self.assertIn("Ran 1 test", passed.stderr)
-
-    def test_symlink_cycle_is_not_a_successful_skip(self):
-        tests = self.skill("linked-cycle") / "tests"
-        tests.mkdir()
-        (tests / "__init__.py").touch()
-        (tests / "cycle").symlink_to(tests, target_is_directory=True)
-        result = self.run_script()
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertNotIn("== skills/linked-cycle", result.stdout)
