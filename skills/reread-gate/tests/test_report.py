@@ -87,6 +87,11 @@ class Report(HookCase):
         text = self.build([user("go"), assistant(tool_use("Edit", "legacy.md"))])
         self.assertIn("- changed legacy.md\n", text.split("## FILES WORKED ON")[1])
 
+        # A failing Bash command can still have written its target file.
+        bash_call = {"type": "tool_use", "id": "b1", "name": "Bash", "input": {"command": "echo x > out.log; false"}}
+        text = self.build([user("go"), assistant(bash_call), user([result("b1", True)])])
+        self.assertIn("- changed out.log\n", text.split("## FILES WORKED ON")[1])
+
     def test_files_a_shell_command_changed_are_listed(self):
         def bash(command):
             return {"type": "tool_use", "name": "Bash", "input": {"command": command}}
