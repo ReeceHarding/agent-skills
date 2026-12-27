@@ -36,6 +36,7 @@ def arm(session, event):
     transcript = own_transcript(session, event)
     text = report.build(transcript)
     state.write(session.report_path, text)
+    state.prune(session.state_folder, keep_key=session.key)
     report_path = os.path.realpath(session.report_path)
     required = list(dict.fromkeys([report_path, *extra_files(event)]))
     session.save({"open": True, "required": required, "unread": required, "blocked": 0, "stop_blocked": False})
