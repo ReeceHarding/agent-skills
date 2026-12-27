@@ -25,7 +25,7 @@ class TestRunner(unittest.TestCase):
         skill = self.root / "skills" / name
         skill.mkdir()
         (skill / "SKILL.md").write_text(
-            f"---\nname: {name}\ndescription: Synthetic skill\nwhy: Test discovery\n---\n",
+            f"---\nname: {name}\ndescription: Synthetic skill\nwhy: Test discovery\n---\n\nDo the thing.\n",
             encoding="utf-8",
         )
         return skill
