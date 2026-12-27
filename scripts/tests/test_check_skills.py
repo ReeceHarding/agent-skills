@@ -20,7 +20,7 @@ class CheckSkills(unittest.TestCase):
         self.assertEqual(self.check(GOOD).returncode, 0)
 
     def test_folded_and_quoted_values_and_crlf_pass(self):
-        text = '---\r\nname: "my-skill"\r\ndescription: >-\r\n  Use when\r\n  testing.\r\nwhy: It helps.\r\n---\r\n'
+        text = '---\r\nname: "my-skill"\r\ndescription: >-\r\n  Use when\r\n  testing.\r\nwhy: It helps.\r\n---\r\n\r\nDo the thing.\r\n'
         self.assertEqual(self.check(text).returncode, 0)
 
     def test_name_length(self):
@@ -69,8 +69,19 @@ class CheckSkills(unittest.TestCase):
         self.assertIn("why", result.stderr)
         self.assertIn("line 5", result.stderr)
 
-        control = "---\nname: demo\ndescription: >-\n  Use when testing.\n  name: inner\nwhy: It helps.\n---\n"
+        control = "---\nname: demo\ndescription: >-\n  Use when testing.\n  name: inner\nwhy: It helps.\n---\n\nDo the thing.\n"
         self.assertEqual(self.check(control, folder="demo").returncode, 0)
+
+    def test_blank_required_value_and_empty_body_fail(self):
+        blank = '---\nname: my-skill\ndescription: "   "\nwhy: It helps.\n---\n\nDo the thing.\n'
+        result = self.check(blank)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing 'description:'", result.stderr)
+
+        empty_body = "---\nname: my-skill\ndescription: Use when testing.\nwhy: It helps.\n---\n   \n"
+        result = self.check(empty_body)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("instructions below the closing ---", result.stderr)
 
     def test_bad_shapes(self):
         self.assertEqual(self.check("no block here").returncode, 1)

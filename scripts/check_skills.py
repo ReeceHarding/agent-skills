@@ -33,6 +33,17 @@ def frontmatter(text, duplicates=None):
     return None
 
 
+def has_body(text):
+    """True when nonblank instruction text follows the closing --- line."""
+    lines = text.lstrip("\ufeff").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return False
+    for index, line in enumerate(lines[1:], 1):
+        if line.strip() == "---":
+            return any(rest.strip() for rest in lines[index + 1:])
+    return False
+
+
 def problems(folder):
     name = os.path.basename(folder)
     if os.path.isfile(os.path.join(folder, ".claude-plugin", "plugin.json")):
@@ -40,13 +51,16 @@ def problems(folder):
     duplicates = []
     try:
         with open(os.path.join(folder, "SKILL.md"), encoding="utf-8") as handle:
-            fields = frontmatter(handle.read(), duplicates)
+            text = handle.read()
+            fields = frontmatter(text, duplicates)
     except (OSError, UnicodeDecodeError):
         return ["needs a readable UTF-8 file named SKILL.md"]
     if fields is None:
         return ["SKILL.md must start with a --- block that is closed by a second ---"]
     found = [f"duplicate '{key}:' on line {lineno}" for key, lineno in duplicates]
-    found += [f"SKILL.md is missing '{key}:'" for key in REQUIRED if not fields.get(key)]
+    found += [f"SKILL.md is missing '{key}:'" for key in REQUIRED if not fields.get(key, "").strip()]
+    if not has_body(text):
+        found.append("SKILL.md must include instructions below the closing ---")
     for field, limit in (("name", 64), ("description", 1024)):
         if len(fields.get(field, "")) > limit:
             found.append(f"{field} must be at most {limit} characters")
