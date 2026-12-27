@@ -42,7 +42,12 @@ These steps are for you or your AI agent (Claude Code, Codex or any other). No o
 
 ## Fix or improve something
 
-Pick a [good first issue](https://github.com/ReeceHarding/agent-skills/contribute) and comment that you are taking it, or fix something that broke or confused you. Get the repo as in step 3, change one thing, add or update a test if behavior changed, run `sh scripts/test.sh`, and open a pull request.
+Before you start coding, check the issue's latest comments and any linked pull requests so you do not build the same fix twice. Leave a short comment describing your scope, and coordinate if someone is already working on it. You do not need an assignment to start once the scope is clear:
+
+- **Shared fix (like `#25`):** If someone already commented with a plan or linked a PR, reply there to split the work or offer review instead of opening a duplicate PR.
+- **Open invitation (like `#14`):** Issues inviting many independent submissions do not need one owner — just open your own focused PR with a unique name/skill.
+
+Get the repo as in step 3, change one thing, add or update a test if behavior changed, run `sh scripts/test.sh`, and link the issue (e.g. `Closes #<number>`) in the pull request.
 
 ### Run one test
 
