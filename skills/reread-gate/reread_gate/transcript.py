@@ -25,9 +25,14 @@ def records(path):
                 yield record
 
 
+def _as_dict(value):
+    return value if isinstance(value, dict) else {}
+
+
 def _text(content, keep_indent=False):
     if not isinstance(content, str):
-        content = "\n".join(str(block.get("text", "")) for block in content or []
+        blocks = content if isinstance(content, list) else []
+        content = "\n".join(str(block.get("text", "")) for block in blocks
                             if isinstance(block, dict) and block.get("type") == "text")
     cleaned = INJECTED.sub("", content)
     if keep_indent:
@@ -46,11 +51,11 @@ def _typed(body):
 
 def message(record):
     """(who, text, timestamp) for a chat message, else None."""
-    queued = record.get("attachment") or {}
+    queued = _as_dict(record.get("attachment"))
     if queued.get("type") == "queued_command":
-        kind, content = (queued.get("origin") or {}).get("kind"), queued.get("prompt")
+        kind, content = _as_dict(queued.get("origin")).get("kind"), queued.get("prompt")
     elif record.get("type") in ("user", "assistant") and not (record.get("isMeta") or record.get("isCompactSummary")):
-        kind, content = (record.get("origin") or {}).get("kind"), (record.get("message") or {}).get("content")
+        kind, content = _as_dict(record.get("origin")).get("kind"), _as_dict(record.get("message")).get("content")
     else:
         return None
     if record.get("type") == "assistant":
@@ -68,11 +73,11 @@ def message(record):
 
 def files_touched(record):
     """(path, "read" or "changed") for each file tool call in one record, and each file a Bash command wrote."""
-    content = (record.get("message") or {}).get("content")
+    content = _as_dict(record.get("message")).get("content")
     for block in content if isinstance(content, list) else []:
         if not (isinstance(block, dict) and block.get("type") == "tool_use"):
             continue
-        args = block.get("input") or {}
+        args = _as_dict(block.get("input"))
         if block.get("name") in FILE_TOOLS:
             path = args.get("file_path") or args.get("notebook_path")
             if path:

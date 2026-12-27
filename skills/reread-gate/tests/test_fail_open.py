@@ -22,6 +22,40 @@ class FailOpen(HookCase):
         self.compact()
         self.assertEqual(self.edit().returncode, 0)
 
+    def test_malformed_records_are_skipped_without_losing_neighbors(self):
+        self.write_transcript([user("first"), {"type": "user", "message": 42}, user("last")])
+        self.assertEqual(self.compact().returncode, 0)
+        with open(self.report(), encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("first", text)
+        self.assertIn("last", text)
+        self.assertEqual(self.edit().returncode, 2)
+
+        # Bad tool input alongside valid text and tool call should be skipped without losing valid data.
+        mixed = {
+            "type": "assistant",
+            "timestamp": "2026-01-01T00:00:01Z",
+            "message": {
+                "content": [
+                    {"type": "text", "text": "checking files"},
+                    {"type": "tool_use", "name": "Read", "input": "not-a-dict"},
+                    {"type": "tool_use", "name": "Edit", "input": {"file_path": "/a.py"}},
+                ]
+            },
+        }
+        self.write_transcript([mixed, user("after")])
+        self.assertEqual(self.compact().returncode, 0)
+        with open(self.report(), encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("checking files", text)
+        self.assertIn("/a.py", text)
+        self.assertIn("after", text)
+
+        # A transcript with only malformed records still fails open.
+        self.write_transcript([{"type": "user", "message": 42}])
+        self.assertEqual(self.compact().returncode, 0)
+        self.assertEqual(self.edit().returncode, 0)
+
     def test_broken_transcript_lines_are_skipped(self):
         with open(self.transcript, "wb") as handle:
             handle.write(b'\xff\xfe\n[1]\n"x"\n{"type":"user","message":{"content":"hi \\ud800"}}\n')
