@@ -81,3 +81,31 @@ records or assigns an independence class.
 Can you construct two separate runs that repeat the same hidden error?
 Include a synthetic example, the shared dependency and one observation
 that could distinguish the competing explanations. Leave private logs out.
+
+### Shared fixture across two distinct runs
+
+Try `python3 -I scripts/overlap.py examples/shared-fixture.json`.
+
+> Two separate CI runs (`eval-suite/run-201` and `eval-suite/run-202`) from
+> different verifiers (`runner-alpha` and `runner-beta`) both report 75%.
+> Why does `overlap.py` report zero repeated references even though both runs
+> share the same scoring error?
+
+<details>
+<summary>Worked answer</summary>
+
+`overlap.py` only compares exact `verifier`, `ci_run`, and `log_sha256`
+strings. Because the two records use distinct verifier names and distinct
+run IDs, `repeated_references` is empty — yet both runs read
+`fixture-v3-drop-timeouts`, which silently drops timed-out cases from the
+denominator.
+
+- **Before checking assigned case IDs:** `60 / 80 = 75%` in both runs.
+- **After counting all 100 assigned cases (20 timeouts as failures):**
+  `60 / 100 = 60%`.
+
+Exact run-ID matching cannot catch a shared upstream fixture or harness bug.
+To distinguish a true replication from a shared scoring error, pin and
+diff the assigned case roster against the completed records from each run.
+
+</details>
