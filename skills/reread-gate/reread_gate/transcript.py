@@ -77,11 +77,14 @@ def files_touched(record):
     for block in content if isinstance(content, list) else []:
         if not (isinstance(block, dict) and block.get("type") == "tool_use"):
             continue
+        tool_name = block.get("name")
+        if not isinstance(tool_name, str):
+            continue
         args = _as_dict(block.get("input"))
-        if block.get("name") in FILE_TOOLS:
+        if tool_name in FILE_TOOLS:
             path = args.get("file_path") or args.get("notebook_path")
             if path:
-                yield str(path), FILE_TOOLS[block["name"]]
-        elif block.get("name") == "Bash":
+                yield str(path), FILE_TOOLS[tool_name]
+        elif tool_name == "Bash":
             for path in shell.files_written(str(args.get("command") or ""), str(record.get("cwd") or "")):
                 yield path, "changed"

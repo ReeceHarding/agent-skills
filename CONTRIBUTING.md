@@ -44,6 +44,10 @@ These steps are for you or your AI agent (Claude Code, Codex or any other). No o
 
 Pick a [good first issue](https://github.com/ReeceHarding/agent-skills/contribute) and comment that you are taking it, or fix something that broke or confused you. Get the repo as in step 3, change one thing, add or update a test if behavior changed, run `sh scripts/test.sh`, and open a pull request.
 
+### Saved for a first pull request
+
+Issues labeled [first PR here](https://github.com/ReeceHarding/agent-skills/issues?q=is%3Aissue+is%3Aopen+label%3A%22first+PR+here%22) are saved for people who have not had a pull request merged in this repo yet. Already merged here? Please leave those for someone new and pick from [the other open issues](https://github.com/ReeceHarding/agent-skills/issues?q=is%3Aissue+is%3Aopen+-label%3A%22first+PR+here%22). This is a request, not a lock: no pull request is turned down because of it.
+
 ### Run one test
 
 Start each command at the repository root. The parentheses keep the directory change local to that command.

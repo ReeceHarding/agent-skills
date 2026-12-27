@@ -1,0 +1,33 @@
+{
+  "notice": "Fictional teaching example. Claim under review: two separate reruns both reproduced a 75% pass rate.",
+  "result": {"id": "RES-0002", "status": "reported", "available": true},
+  "gaps": [
+    "Neither run logs the 20 assigned cases that timed out before returning a score."
+  ],
+  "verifications": [
+    {
+      "id": "VER-1001",
+      "verifier": "runner-alpha",
+      "method": "rerun",
+      "checked": ["pass-rate"],
+      "outcome": "confirms",
+      "findings": "Completed 80 of 100 assigned cases with 60 passes (60/80 = 75%).",
+      "evidence": {
+        "ci_run": "eval-suite/run-201",
+        "fixture_revision": "fixture-v3-drop-timeouts"
+      }
+    },
+    {
+      "id": "VER-1002",
+      "verifier": "runner-beta",
+      "method": "rerun",
+      "checked": ["pass-rate"],
+      "outcome": "confirms",
+      "findings": "Completed 80 of 100 assigned cases with 60 passes (60/80 = 75%).",
+      "evidence": {
+        "ci_run": "eval-suite/run-202",
+        "fixture_revision": "fixture-v3-drop-timeouts"
+      }
+    }
+  ]
+}

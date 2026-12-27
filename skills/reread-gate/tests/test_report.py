@@ -83,6 +83,19 @@ class Report(HookCase):
         user_section = text.split("## YOUR NEWEST")[0]
         self.assertIn("    x = 2\n    y = 3", user_section)
 
+    def test_oversized_latest_reply_keeps_marked_excerpt(self):
+        for body in ("LATEST " + "a" * 5000, "LATEST " + "人" * 1500):
+            with self.subTest(prefix=body[:12]):
+                text = self.build([user("go"), assistant("short"), assistant(body)])
+                replies_section = text.split("## YOUR NEWEST REPLIES\n")[1].split("\n## FILES WORKED ON")[0]
+                self.assertIn("LATEST", replies_section)
+                self.assertIn("truncated to fit reply budget", replies_section)
+                self.assertLessEqual(len(replies_section.encode("utf-8")), report.REPLIES_MAX)
+        fit = self.build([user("go"), assistant("fits fine")])
+        replies_section = fit.split("## YOUR NEWEST REPLIES\n")[1].split("\n## FILES WORKED ON")[0]
+        self.assertIn("fits fine", replies_section)
+        self.assertNotIn("truncated to fit reply budget", replies_section)
+
 
 class PluginFiles(unittest.TestCase):
     def test_hook_command_is_harmless_when_the_script_is_gone(self):
@@ -96,6 +109,57 @@ class PluginFiles(unittest.TestCase):
             done = subprocess.run(["sh", "-c", command], input="{}", text=True, capture_output=True,
                                   env={"PATH": os.environ["PATH"], "CLAUDE_PLUGIN_ROOT": "/no/such folder"})
             self.assertEqual(done.returncode, 0, command)
+
+    def test_manual_hook_example_matches_plugin_hooks(self):
+        import json
+        import re
+        import shutil
+        import subprocess
+        import tempfile
+        from tests.support import ROOT
+
+        with open(os.path.join(ROOT, "hooks", "hooks.json"), encoding="utf-8") as handle:
+            plugin_hooks = json.load(handle)["hooks"]
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as handle:
+            readme = handle.read()
+        section = readme.split("## Without the plugin system", 1)[1]
+        block = re.search(r"```json\s*(\{.*?\})\s*```", section, re.S)
+        self.assertIsNotNone(block)
+        manual_hooks = json.loads(block.group(1))["hooks"]
+
+        def shape(hooks):
+            return {
+                name: [
+                    (entry.get("matcher"), [h.get("timeout") for h in entry["hooks"]])
+                    for entry in entries
+                ]
+                for name, entries in hooks.items()
+            }
+
+        self.assertEqual(shape(manual_hooks), shape(plugin_hooks))
+        if not shutil.which("sh"):
+            self.skipTest("sh is required to run the manual hook shell commands")
+
+        placeholder = "/path/to/agent-skills/skills/reread-gate/reread.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            spaced = os.path.join(tmp, "dir with space")
+            os.mkdir(spaced)
+            stub = os.path.join(spaced, "reread.py")
+            marker = os.path.join(spaced, "reached.txt")
+            with open(stub, "w", encoding="utf-8") as handle:
+                handle.write(f"open({marker!r}, 'a', encoding='utf-8').write('ok\\n')\n")
+            for event_name, entries in manual_hooks.items():
+                command = entries[0]["hooks"][0]["command"].replace(placeholder, stub)
+                if os.path.exists(marker):
+                    os.remove(marker)
+                done = subprocess.run(["sh", "-c", command], input="{}", text=True, capture_output=True)
+                self.assertEqual(done.returncode, 0, f"{event_name}: {done.stderr}")
+                self.assertTrue(os.path.isfile(marker), event_name)
+            os.remove(stub)
+            for event_name, entries in manual_hooks.items():
+                command = entries[0]["hooks"][0]["command"].replace(placeholder, stub)
+                done = subprocess.run(["sh", "-c", command], input="{}", text=True, capture_output=True)
+                self.assertEqual(done.returncode, 0, f"{event_name} missing: {done.stderr}")
 
 
 if __name__ == "__main__":
