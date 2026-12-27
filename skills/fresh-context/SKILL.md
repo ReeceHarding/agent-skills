@@ -18,3 +18,5 @@ Report the current finding, its source and revision, what changed since handoff 
 ## Example
 
 A ticket says build 42 shipped. The deployment log shows build 41 serving traffic and 42 still staging. Report 41 as live. Confirm the target environment and release event before attributing a production result to 42.
+
+Optional: try the [stale-check exercise](examples/stale-check.md) before reading its answer.
