@@ -66,6 +66,13 @@ def _tokenize(command):
                 tokens.append("".join(buf))
                 buf = []
             i += 1
+        elif ch == "#" and not buf:
+            break
+        elif ch in "()":
+            if buf:
+                tokens.append("".join(buf))
+                buf = []
+            i += 1
         elif ch in "<>&|":
             if buf:
                 tokens.append("".join(buf))
