@@ -119,6 +119,8 @@ def files_written(line, cwd=""):
             found += [os.path.join(cwd, word) for word in words[1:] if word and not word.startswith("-")]
         elif words and words[0] == "sed" and any(_in_place(word) for word in words[1:]):
             found += [os.path.join(cwd, word) for word in _sed_files(words[1:])]
+        elif words and words[0] in ("cp", "mv"):
+            found += [os.path.join(cwd, word) for word in _copy_dest(words[1:])]
     return [path for path in found if path and not path.startswith("/dev/")]
 
 
@@ -147,6 +149,25 @@ def _unquote(word):
 def _in_place(word):
     return word == "--in-place" or word.startswith("--in-place=") or (
         word.startswith("-") and not word.startswith("--") and "i" in word[1:])
+
+
+def _copy_dest(args):
+    """The destination operand of a cp or mv command."""
+    operands, target, skip = [], None, False
+    for word in args:
+        if skip:
+            target, skip = word, False
+        elif word in ("-t", "--target-directory"):
+            skip = True
+        elif word.startswith("--target-directory="):
+            target = word.split("=", 1)[1]
+        elif word.startswith("-") and word != "-":
+            pass
+        elif word:
+            operands.append(word)
+    if target:
+        return [target]
+    return [operands[-1]] if len(operands) >= 2 else []
 
 
 def _sed_files(args):
