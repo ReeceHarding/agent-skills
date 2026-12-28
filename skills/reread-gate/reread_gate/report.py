@@ -2,6 +2,7 @@
 
 The size limits keep the token cost of one reread bounded. The user's own latest messages are never cut.
 """
+import os
 import shlex
 
 from reread_gate import transcript
@@ -15,19 +16,35 @@ LINE_MAX = 100        # characters in one such line
 FILES_MAX = 20        # newest files listed
 
 
+def _env_int(name, default, minimum=1):
+    """Read a positive integer setting from os.environ, falling back to default on bad values."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        return default
+    return value if value >= minimum else default
+
+
 def build(path):
     """The reread file text. Raises when the transcript is missing or holds no message."""
+    last = _env_int("REREAD_GATE_LAST", LAST)
+    replies_max = _env_int("REREAD_GATE_REPLIES_MAX", REPLIES_MAX)
+    older_max = _env_int("REREAD_GATE_OLDER_MAX", OLDER_MAX)
+    files_max = _env_int("REREAD_GATE_FILES_MAX", FILES_MAX)
     sent, replies, files = _collect(path)
     if not sent:
         raise ValueError(f"no messages in {path!r}")
-    theirs = [m for m in sent if m[0] == transcript.USER][-LAST:]
-    others = [m for m in sent if m[0] != transcript.USER and (m in sent[-LAST:] or m is sent[0])]
+    theirs = [m for m in sent if m[0] == transcript.USER][-last:]
+    others = [m for m in sent if m[0] != transcript.USER and (m in sent[-last:] or m is sent[0])]
     rest = [m for m in sent if m not in theirs and m not in others]
-    older = _newest([f"- {when} {' '.join(body.split())[:LINE_MAX]}\n" for _, body, when in rest], OLDER_MAX)
-    newest_replies = _newest([_block(m, BRIEF_MAX) for m in replies], REPLIES_MAX)
+    older = _newest([f"- {when} {' '.join(body.split())[:LINE_MAX]}\n" for _, body, when in rest], older_max)
+    newest_replies = _newest([_block(m, BRIEF_MAX) for m in replies], replies_max)
     if replies and not newest_replies:
-        newest_replies = [_fit_utf8(replies[-1], REPLIES_MAX)]
-    listing = "".join(f"- {verb} {name}\n" for name, verb in files[:FILES_MAX])
+        newest_replies = [_fit_utf8(replies[-1], replies_max)]
+    listing = "".join(f"- {verb} {name}\n" for name, verb in files[:files_max])
     return "".join([
         "# Reread after compaction\n",
         f"This is NOT the whole chat. The user's last {len(theirs)} messages are whole. "

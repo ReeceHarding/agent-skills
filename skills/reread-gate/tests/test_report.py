@@ -141,6 +141,43 @@ class Report(HookCase):
         self.assertIn("fits fine", replies_section)
         self.assertNotIn("truncated to fit reply budget", replies_section)
 
+    def test_env_settings_override_limits_and_ignore_bad_values(self):
+        records = (
+            [user(f"msg-{n:02d}") for n in range(12)]
+            + [assistant("reply-" + "r" * 400)]
+            + [assistant(tool_use("Edit", f"/f/{n}.py")) for n in range(5)]
+        )
+        overrides = {
+            "REREAD_GATE_LAST": "2",
+            "REREAD_GATE_REPLIES_MAX": "200",
+            "REREAD_GATE_OLDER_MAX": "120",
+            "REREAD_GATE_FILES_MAX": "2",
+        }
+        saved = {k: os.environ.get(k) for k in overrides}
+        try:
+            os.environ.update(overrides)
+            text = self.build(records)
+            latest = text.split("## YOUR NEWEST REPLIES")[0]
+            self.assertIn("last 2 messages are whole", latest)
+            self.assertIn("msg-11", latest)
+            self.assertNotIn("msg-09", latest)
+            replies_sec = text.split("## YOUR NEWEST REPLIES\n")[1].split("\n## FILES WORKED ON")[0]
+            self.assertLessEqual(len(replies_sec.encode("utf-8")), 200)
+            files_sec = text.split("## FILES WORKED ON")[1].split("## FROM AGENTS")[0]
+            self.assertEqual(files_sec.count("- changed "), 2)
+            older_sec = text.split("## OLDER MESSAGES, first characters only\n")[1]
+            self.assertLessEqual(len(older_sec.encode("utf-8")), 120)
+
+            os.environ.update({k: "not-a-number" for k in overrides})
+            bad_text = self.build(records)
+            self.assertIn("last 10 messages are whole", bad_text)
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
 
 class PluginFiles(unittest.TestCase):
     def test_hook_command_is_harmless_when_the_script_is_gone(self):
