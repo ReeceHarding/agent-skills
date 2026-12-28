@@ -17,3 +17,5 @@ Return a concise handoff with completed results and their evidence, unresolved r
 ## Example
 
 The request covers a CSV and a chart. The file contains all expected IDs, but the chart still names yesterday’s export. Report the CSV as verified and the chart as pending. Inspect its input reference before regenerating anything.
+
+For a worked row-count vs. full-row reconciliation using fictional CSVs, see [examples/reconciliation.md](examples/reconciliation.md).
