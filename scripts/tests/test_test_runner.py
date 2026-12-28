@@ -39,6 +39,52 @@ class TestRunner(unittest.TestCase):
             }, capture_output=True, text=True, timeout=30,
         )
 
+    def test_inherited_cdpath_cannot_select_another_checkout(self):
+        # Both trees have the same checkout/skill names and runnable tests.
+        # A successful run alone cannot tell us which tree was actually tested.
+        roots = {
+            "actual": self.root / "real" / "checkout",
+            "decoy": self.root / "decoys" / "checkout",
+        }
+        for name, root in roots.items():
+            shutil.copytree(self.root / "scripts", root / "scripts")
+            skill = root / "skills" / "identity"
+            tests = skill / "tests"
+            tests.mkdir(parents=True)
+            (skill / "SKILL.md").write_text(
+                "---\nname: identity\ndescription: Synthetic skill\n"
+                "why: Test checkout selection\n---\n\nDo the thing.\n",
+                encoding="utf-8",
+            )
+            (tests / "__init__.py").touch()
+            (tests / "test_identity.py").write_text(
+                "import unittest\nclass Identity(unittest.TestCase):\n"
+                "    def test_identity(self):\n"
+                f"        print({name!r} + '-checkout-test')\n",
+                encoding="utf-8",
+            )
+
+        actual, decoy = roots["actual"], roots["decoy"]
+        invocations = (
+            (actual, "scripts/test.sh", decoy),
+            (actual.parent, "checkout/scripts/test.sh", decoy.parent),
+            (actual.parent, str(actual / "scripts/test.sh"), decoy),
+        )
+        for cwd, script, cdpath in invocations:
+            with self.subTest(script=script, cwd=cwd):
+                result = subprocess.run(
+                    ["sh", script], cwd=cwd,
+                    env={
+                        "PATH": os.environ["PATH"], "HOME": str(self.root),
+                        "PYTHON": sys.executable, "PYTHONDONTWRITEBYTECODE": "1",
+                        "CDPATH": str(cdpath),
+                    }, capture_output=True, text=True, timeout=30,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("actual-checkout-test", result.stdout)
+                self.assertNotIn("decoy-checkout-test", result.stdout)
+                self.assertIn("Ran 1 test", result.stderr)
+
     def test_nested_failure_reaches_exit_status_and_passing_test_runs(self):
         skill = self.skill("nested-only")
         nested = skill / "tests" / "parser"
