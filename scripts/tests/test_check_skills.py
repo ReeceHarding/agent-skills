@@ -47,6 +47,15 @@ class CheckSkills(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("my-skill: description must be at most 1024 characters", result.stderr)
 
+    def test_compatibility_length(self):
+        self.assertEqual(self.check(GOOD).returncode, 0)
+        at_limit = GOOD.replace("why:", "compatibility: " + "é" * 500 + "\nwhy:")
+        self.assertEqual(self.check(at_limit).returncode, 0)
+        over_limit = GOOD.replace("why:", "compatibility: " + "é" * 501 + "\nwhy:")
+        result = self.check(over_limit)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("my-skill: compatibility must be at most 500 characters", result.stderr)
+
     def test_each_required_key(self):
         for key in ("name", "description", "why"):
             text = "\n".join(line for line in GOOD.splitlines() if not line.startswith(key + ":"))

@@ -61,7 +61,7 @@ def problems(folder):
     found += [f"SKILL.md is missing '{key}:'" for key in REQUIRED if not fields.get(key, "").strip()]
     if not has_body(text):
         found.append("SKILL.md must include instructions below the closing ---")
-    for field, limit in (("name", 64), ("description", 1024)):
+    for field, limit in (("name", 64), ("description", 1024), ("compatibility", 500)):
         if len(fields.get(field, "")) > limit:
             found.append(f"{field} must be at most {limit} characters")
     if not NAME.fullmatch(name):
