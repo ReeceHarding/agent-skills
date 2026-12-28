@@ -4,6 +4,7 @@
 A skill needs SKILL.md starting with a block between two --- lines that sets name (the folder's name), description and why.
 A Claude Code plugin folder (.claude-plugin/plugin.json) is checked by its own tests instead.
 """
+import json
 import os
 import re
 import sys
@@ -44,10 +45,33 @@ def has_body(text):
     return False
 
 
+def plugin_problems(manifest_path, folder_name):
+    """Validate a plugin folder's .claude-plugin/plugin.json offline."""
+    rel = ".claude-plugin/plugin.json"
+    try:
+        with open(manifest_path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, UnicodeDecodeError, ValueError) as error:
+        return [f"{rel}: invalid plugin manifest ({error})"]
+    if not isinstance(data, dict):
+        return [f"{rel}: plugin manifest must be a JSON object"]
+    found = []
+    name = data.get("name")
+    if not isinstance(name, str) or not name.strip():
+        found.append(f"{rel}: missing non-empty string 'name'")
+    elif name != folder_name:
+        found.append(f"{rel}: 'name' ({name!r}) must match folder name {folder_name!r}")
+    desc = data.get("description")
+    if not isinstance(desc, str) or not desc.strip():
+        found.append(f"{rel}: missing non-empty string 'description'")
+    return found
+
+
 def problems(folder):
     name = os.path.basename(folder)
-    if os.path.isfile(os.path.join(folder, ".claude-plugin", "plugin.json")):
-        return []
+    manifest = os.path.join(folder, ".claude-plugin", "plugin.json")
+    if os.path.isfile(manifest):
+        return plugin_problems(manifest, name)
     duplicates = []
     try:
         with open(os.path.join(folder, "SKILL.md"), encoding="utf-8") as handle:
