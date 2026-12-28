@@ -15,3 +15,5 @@ Find the earliest missing fact or misleading cue. Propose the smallest change th
 ## Example
 
 The guide says to run `python3 scripts/demo.py`. The reader starts at the repository root, but the script lives in a nested tool folder. Add the working directory before the command. Ask the next reader to produce the first output line from a fresh checkout.
+
+For a standalone fictional exercise with a separate answer sheet, see [examples/exercise.md](examples/exercise.md).
