@@ -288,10 +288,11 @@ class Stop(HookCase):
                 self.on_first_load = None
 
             def load(self):
+                snapshot = dict(self.marker) if self.marker.get("open") else None
                 if self.on_first_load is not None:
                     callback, self.on_first_load = self.on_first_load, None
                     callback()
-                return dict(self.marker) if self.marker.get("open") else None
+                return snapshot
 
             def save(self, marker):
                 self.marker = dict(marker)
