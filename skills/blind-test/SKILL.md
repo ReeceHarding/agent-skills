@@ -18,3 +18,5 @@ Report any prior exposure. If roles shared a context, call this an open test. Ne
 ## Example
 
 A deduplicator should keep the first record for each ID. Give the builder a simple duplicate. Withhold a separated duplicate whose payload changes. A solution that keeps the last value will return the right count and the wrong record.
+
+For separate sample briefs (public contract, withheld cases, and grading sheet) using a stable sort, see [examples/public-contract.md](examples/public-contract.md), [examples/tester-cases.md](examples/tester-cases.md), and [examples/grading-sheet.md](examples/grading-sheet.md).
