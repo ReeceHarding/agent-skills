@@ -17,3 +17,5 @@ Resume building only when the observation changes the next move. If neither pred
 ## Example
 
 A parser fails in CI. Changing the timeout twice did nothing. Compare the exact input bytes for the same fixture in both environments. Different bytes point to fixture preparation. Identical bytes make the parser version a useful next comparison.
+
+Optional: try the [suite-order debugging exercise](examples/suite-order.md) to compare predictions before choosing a fix.

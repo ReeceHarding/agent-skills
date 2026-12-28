@@ -39,6 +39,58 @@ def files_read(line, cwd):
     return found
 
 
+def _tokenize(command):
+    """Split one shell command preserving quotes, backslash escapes, and redirect operators."""
+    tokens, buf, i, n = [], [], 0, len(command)
+    quote = None
+    while i < n:
+        ch = command[i]
+        if quote:
+            buf.append(ch)
+            if ch == "\\" and quote == '"' and i + 1 < n:
+                i += 1
+                buf.append(command[i])
+            elif ch == quote:
+                quote = None
+            i += 1
+        elif ch in ("'", '"'):
+            quote = ch
+            buf.append(ch)
+            i += 1
+        elif ch == "\\" and i + 1 < n:
+            buf.append(ch)
+            buf.append(command[i + 1])
+            i += 2
+        elif ch.isspace():
+            if buf:
+                tokens.append("".join(buf))
+                buf = []
+            i += 1
+        elif ch == "#" and not buf:
+            break
+        elif ch in "()":
+            if buf:
+                tokens.append("".join(buf))
+                buf = []
+            i += 1
+        elif ch in "<>&|":
+            if buf:
+                tokens.append("".join(buf))
+                buf = []
+            start = i
+            while i < n and command[i] in "<>&|":
+                i += 1
+            tokens.append(command[start:i])
+        else:
+            buf.append(ch)
+            i += 1
+    if quote:
+        raise ValueError("No closing quotation")
+    if buf:
+        tokens.append("".join(buf))
+    return tokens
+
+
 def files_written(line, cwd=""):
     """Files a Bash command writes with >, >>, tee or sed -i. Reading a file does not count."""
     found = []
@@ -47,10 +99,8 @@ def files_written(line, cwd=""):
             cwd = os.path.join(cwd, os.path.expanduser(shlex.split(command)[1]))
             continue
         try:
-            # Not POSIX mode, so a quoted '>' keeps its quotes and is not taken for a redirect
-            lexer = shlex.shlex(command, posix=False, punctuation_chars=True)
-            lexer.whitespace_split = True
-            tokens = list(lexer)
+            # Keep quotes so a quoted '>' is not taken for a redirect, and keep escaped spaces & adjacent quotes glued.
+            tokens = _tokenize(command)
         except ValueError:
             continue
         words, at = [], 0

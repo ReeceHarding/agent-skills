@@ -37,12 +37,20 @@ class Writes(unittest.TestCase):
                                  ("sort < in.txt > out.txt", ["/s/out.txt"]),
                                  ("echo hi >| force.txt", ["/s/force.txt"]),
                                  ("echo hi >|force.txt", ["/s/force.txt"]),
-                                 ("echo hi | tee log", ["/s/log"])):
+                                 ("echo hi | tee log", ["/s/log"]),
+                                 ("echo ok > my\\ notes.txt", ["/s/my notes.txt"]),
+                                 ("echo ok > 'part'2.txt", ["/s/part2.txt"]),
+                                 ("echo ok > 'full name.txt'", ["/s/full name.txt"]),
+                                 ("(echo hi > out.txt)", ["/s/out.txt"]),
+                                 ("(echo hi | tee log)", ["/s/log"]),
+                                 ("echo hi > out.txt # don't", ["/s/out.txt"]),
+                                 ("echo hi > issue#2.txt", ["/s/issue#2.txt"])):
             self.assertEqual(files_written(command, "/s"), written, command)
 
     def test_reads_and_quoted_arrows_are_not_writes(self):
         for command in (f"cat {FILE}", f"sed -n '1,5p' {FILE}", f"cat {FILE} 2>&1", f"cat {FILE} > /dev/null",
                         "echo 'a > b'", "echo 'a >| b'", 'echo "a >| b"',
+                        "echo hi # > ghost.txt",
                         "cmd >&2", "echo 'unclosed", "grep -n '>' /a/x.html",
                         "cat <<< 'here > string'"):
             self.assertEqual(files_written(command, "/s"), [], command)

@@ -24,6 +24,9 @@ def build(path):
     others = [m for m in sent if m[0] != transcript.USER and (m in sent[-LAST:] or m is sent[0])]
     rest = [m for m in sent if m not in theirs and m not in others]
     older = _newest([f"- {when} {' '.join(body.split())[:LINE_MAX]}\n" for _, body, when in rest], OLDER_MAX)
+    newest_replies = _newest([_block(m, BRIEF_MAX) for m in replies], REPLIES_MAX)
+    if replies and not newest_replies:
+        newest_replies = [_fit_utf8(replies[-1], REPLIES_MAX)]
     listing = "".join(f"- {verb} {name}\n" for name, verb in files[:FILES_MAX])
     return "".join([
         "# Reread after compaction\n",
@@ -32,7 +35,7 @@ def build(path):
         f"Full transcript: {path}\nSearch it: grep -n 'words' {shlex.quote(path)} | cut -c1-600\n",
         "\n## THE USER'S LATEST MESSAGES, newest first\n",
         "".join(_block(m, len(m[1])) for m in reversed(theirs)) or "None: only agents wrote in this thread.\n",
-        "\n## YOUR NEWEST REPLIES\n", "".join(_newest([_block(m, BRIEF_MAX) for m in replies], REPLIES_MAX)),
+        "\n## YOUR NEWEST REPLIES\n", "".join(newest_replies),
         f"\n## FILES WORKED ON, newest first, {len(files)} in all\n", listing,
         "\n## FROM AGENTS AND BRIEFS: the first message and the latest\n",
         "".join(_block(m, BRIEF_MAX if m is sent[0] else OTHER_MAX) for m in others),
@@ -42,7 +45,7 @@ def build(path):
 
 def _collect(path):
     """(messages sent to the agent, its replies, files worked on newest first). A repeated message counts once."""
-    sent, replies, files = {}, {}, {}
+    sent, replies, files, calls, failed_ids = {}, {}, {}, [], set()
     for record in transcript.records(path):
         found = transcript.message(record)
         if found:
@@ -50,8 +53,16 @@ def _collect(path):
             key = (found[0], found[1])
             kind.pop(key, None)
             kind[key] = found
-        for name, verb in transcript.files_touched(record):
-            files[name] = "changed" if files.pop(name, "") == "changed" else verb
+        for call_id, name, verb in transcript.file_calls(record):
+            calls.append((call_id, name, verb))
+        for call_id, is_error in transcript.tool_results(record):
+            if is_error:
+                failed_ids.add(call_id)
+    # Calls without a matching error result (including legacy transcripts without tool_result records) remain listed.
+    for call_id, name, verb in calls:
+        if call_id is not None and call_id in failed_ids:
+            continue
+        files[name] = "changed" if files.pop(name, "") == "changed" else verb
     return list(sent.values()), list(replies.values()), list(reversed(files.items()))
 
 
@@ -61,6 +72,19 @@ def _block(message, limit):
         half = limit // 2
         body = f"{body[:half]}\n[... {len(body) - limit} characters cut ...]\n{body[-half:]}"
     return f"\n### {who} {when}\n{body}\n"
+
+
+def _fit_utf8(message, budget):
+    """A marked excerpt of one reply that fits in budget UTF-8 bytes, including its heading."""
+    who, body, when = message
+    head = f"\n### {who} {when}\n"
+    marker = "\n[... truncated to fit reply budget ...]\n"
+    room = budget - len((head + marker + "\n").encode("utf-8", "replace"))
+    if room <= 0:
+        return head.encode("utf-8", "replace")[:budget].decode("utf-8", "ignore")
+    encoded = body.encode("utf-8", "replace")
+    excerpt = encoded[:room].decode("utf-8", "ignore")
+    return f"{head}{excerpt}{marker}\n"
 
 
 def _newest(entries, budget):

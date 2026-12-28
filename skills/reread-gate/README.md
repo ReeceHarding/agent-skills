@@ -57,6 +57,8 @@ To make Claude reread your own files too, list them in `REREAD_GATE_FILES`, sepa
 
 Keep these inside the project, or Claude Code may refuse the read.
 
+When a compaction arms the gate, old reread reports and closed markers are deleted and `gate.log` is trimmed to the newest 500 lines. Open markers are never deleted. Set `REREAD_GATE_MAX_AGE_DAYS` to change the retention window (default: `7` days).
+
 ## What it costs
 
 It costs tokens. After each compaction the reread file enters the context and stays there.

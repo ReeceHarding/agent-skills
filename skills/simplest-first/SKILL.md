@@ -17,3 +17,22 @@ Give the recommendation, the evidence, the tradeoff and the condition that would
 ## Example
 
 For a first occurrence list, a set loses order. In Python 3.9, `list(dict.fromkeys(["b", "a", "b"]))` returns `["b", "a"]`. This works for strings. Revisit the approach for unhashable records.
+
+### Optional CSV comparison
+
+A comma-split shortcut works on simple unquoted rows, but not when commas or newlines are part of a field. Use the same fictional fixture, [quoted-cells.csv](examples/quoted-cells.csv), to compare that shortcut with Python's standard library in a scratch directory. From the skill folder run:
+
+```sh
+python3 examples/compare_csv.py
+```
+
+Expected output (row counts include the header; the displayed `\n` represents the newline inside one field):
+
+```text
+comma split: 4 rows (including header); matches expected: False
+[['item', 'note', 'status'], ['paper', '"blue', ' green"', 'ready'], ['lamp', '"top'], ['shelf"', '']]
+csv.reader: 3 rows (including header); matches expected: True
+[['item', 'note', 'status'], ['paper', 'blue, green', 'ready'], ['lamp', 'top\nshelf', '']]
+```
+
+The shortcut splits a quoted comma into two fields and a quoted newline into two rows; the standard reader preserves both and the empty final field. The script checks the full expected rows, not just the count, and exits zero only when the standard reader passes and the shortcut fails. For ordinary CSV with a known dialect, the standard library is sufficient: keep the file's newlines intact and specify the dialect if it differs. Add separate checks for your required columns and values; parsing CSV alone does not validate them.

@@ -22,6 +22,55 @@ class FailOpen(HookCase):
         self.compact()
         self.assertEqual(self.edit().returncode, 0)
 
+    def test_malformed_records_are_skipped_without_losing_neighbors(self):
+        self.write_transcript([user("first"), {"type": "user", "message": 42}, user("last")])
+        self.assertEqual(self.compact().returncode, 0)
+        with open(self.report(), encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("first", text)
+        self.assertIn("last", text)
+        self.assertEqual(self.edit().returncode, 2)
+
+        # Bad tool input / non-string tool name alongside valid text and tool call should be skipped.
+        mixed = {
+            "type": "assistant",
+            "timestamp": "2026-01-01T00:00:01Z",
+            "message": {
+                "content": [
+                    {"type": "text", "text": "checking files"},
+                    {"type": "tool_use", "name": [], "input": {}},
+                    {"type": "tool_use", "name": "Read", "input": "not-a-dict"},
+                    {"type": "tool_use", "name": "Edit", "input": {"file_path": "/a.py"}},
+                ]
+            },
+        }
+        self.write_transcript([mixed, user("after")])
+        self.assertEqual(self.compact().returncode, 0)
+        with open(self.report(), encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("checking files", text)
+        self.assertIn("/a.py", text)
+        self.assertIn("after", text)
+
+        # A transcript with only malformed records still fails open.
+        self.write_transcript([{"type": "user", "message": 42}])
+        self.assertEqual(self.compact().returncode, 0)
+        self.assertEqual(self.edit().returncode, 0)
+
+    def test_failed_second_compaction_clears_previous_marker(self):
+        missing = os.path.join(self.dir, "missing.jsonl")
+        empty = os.path.join(self.dir, "empty.jsonl")
+        open(empty, "w", encoding="utf-8").close()
+        for bad_path in (missing, empty):
+            self.compact()
+            self.assertEqual(self.edit().returncode, 2)
+            self.compact(session_id="other")
+            self.assertEqual(self.compact(transcript_path=bad_path).returncode, 0, bad_path)
+            self.assertEqual(self.edit().returncode, 0, bad_path)
+            self.assertEqual(self.hook("Stop").returncode, 0, bad_path)
+            self.assertEqual(self.edit(session_id="other").returncode, 2, bad_path)
+        self.compact()
+        self.assertEqual(self.edit().returncode, 2)
     def test_broken_transcript_lines_are_skipped(self):
         with open(self.transcript, "wb") as handle:
             handle.write(b'\xff\xfe\n[1]\n"x"\n{"type":"user","message":{"content":"hi \\ud800"}}\n')

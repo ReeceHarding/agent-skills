@@ -6,6 +6,8 @@ import os
 import time
 
 SAFE_ID_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-")
+DEFAULT_MAX_AGE_DAYS = 7
+LOG_MAX_LINES = 500
 
 
 def folder():
@@ -81,6 +83,65 @@ def write(path, text):
               encoding="utf-8", errors="replace") as handle:
         handle.write(text)
     os.replace(scratch, path)
+
+
+def max_age_seconds():
+    """Retention age from REREAD_GATE_MAX_AGE_DAYS (default 7 days)."""
+    raw = os.environ.get("REREAD_GATE_MAX_AGE_DAYS", "")
+    try:
+        days = float(raw) if raw.strip() else DEFAULT_MAX_AGE_DAYS
+    except ValueError:
+        days = DEFAULT_MAX_AGE_DAYS
+    return max(0.0, days) * 86400
+
+
+def prune(state_folder=None, keep_key=None, now=None):
+    """Remove old reread reports/closed markers and trim gate.log. Never removes open markers."""
+    target = state_folder or folder()
+    if not os.path.isdir(target):
+        return
+    cutoff = (time.time() if now is None else now) - max_age_seconds()
+    open_keys = set()
+    try:
+        names = list(os.listdir(target))
+    except OSError:
+        return
+    for name in names:
+        if not name.endswith(".json"):
+            continue
+        key = name[:-5]
+        path = os.path.join(target, name)
+        try:
+            with open(path, encoding="utf-8") as handle:
+                if json.load(handle).get("open"):
+                    open_keys.add(key)
+        except (OSError, ValueError, AttributeError):
+            open_keys.add(key)  # leave unreadable files alone
+    for name in names:
+        if name.endswith(".md"):
+            key, path = name[:-3], os.path.join(target, name)
+        elif name.endswith(".json"):
+            key, path = name[:-5], os.path.join(target, name)
+        else:
+            continue
+        if key == keep_key or key in open_keys:
+            continue
+        try:
+            if os.path.getmtime(path) < cutoff:
+                os.unlink(path)
+        except OSError:
+            pass
+    _trim_log(os.path.join(folder(), "gate.log"))
+
+
+def _trim_log(path, max_lines=LOG_MAX_LINES):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            lines = handle.readlines()
+        if len(lines) > max_lines:
+            write(path, "".join(lines[-max_lines:]))
+    except OSError:
+        pass
 
 
 def log(key, what):
