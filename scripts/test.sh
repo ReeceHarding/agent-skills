@@ -1,5 +1,7 @@
 #!/bin/sh
 # Check every skill's shape, then run whatever Python tests exist. CI runs the same two steps.
+# All directory changes must stay relative to this checkout, not the caller's CDPATH.
+unset CDPATH
 PY="${PYTHON:-python3}"
 case "$PY" in
   /*) ;;
