@@ -1,4 +1,5 @@
 """A read counts only after it succeeded, also when other calls are sent in the same batch."""
+import os
 import unittest
 
 from tests.support import HookCase
@@ -52,6 +53,16 @@ class Results(HookCase):
 
     def test_a_partial_read_counts_as_the_readme_says(self):
         self.call("Read", {"file_path": self.report(), "limit": 1})
+        self.assertEqual(self.edit().returncode, 0)
+
+
+    def test_a_fallback_read_does_not_count(self):
+        todo = os.path.join(self.dir, "TODO.md")
+        self.call("Bash", {"command": f"cat {todo} || cat {self.report()}"})
+        self.assertEqual(self.edit().returncode, 2)
+
+    def test_a_simple_read_still_counts(self):
+        self.call("Bash", {"command": f"cat {self.report()}"})
         self.assertEqual(self.edit().returncode, 0)
 
 

@@ -19,7 +19,8 @@ class Reads(unittest.TestCase):
                         f"cat $(rm x) {FILE}", f"cat `id` {FILE}", f"cat \"$(id)\" {FILE}", f"cat <(id) {FILE}",
                         f"tail -f {FILE}", f"tail -nF {FILE}", f"sed -i 's/a/b/' {FILE}", f"sed -n 1p {FILE} -i",
                         f"sed -n 1p {FILE} -e 'w /x'", f"sed -n 1p {FILE} '-i'", f"cat {FILE} 2>/dev/nullx",
-                        f"echo cat {FILE}", f"cp {FILE} /x"):
+                        f"echo cat {FILE}", f"cp {FILE} /x", f"cat {FILE} || cat /s/other.md",
+                        f"cat /nope || cat {FILE}"):
             self.assertEqual(files_read(command, "/"), [], command)
 
 

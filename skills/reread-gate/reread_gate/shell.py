@@ -10,7 +10,7 @@ PRINT = re.compile(r"(?!tail\b.*[ \t]-(?:\w*[fF]|-follow|-retry))(?:cat|head|tai
 CD = re.compile(r"cd[ \t]+" + ARG)
 PLAIN = re.compile(r"(?:ls|wc|cut|date|echo|true)(?:[ \t]+" + ARG + r")*")  # harmless alongside a read
 QUIET = re.compile(r"[ \t]+2>(?:&1|/dev/null)(?=$|[\s;|&])")
-SPLIT = re.compile(r"""("[^"\n]*"|'[^'\n]*')|(?:&&|\|\||[;\n]|(?<!>)\|)""")
+SPLIT = re.compile(r"""("[^"\n]*"|'[^'\n]*')|(&&|\|\||[;\n]|(?<!>)\|)""")
 REDIRECTS = {">", ">>", ">|", "&>", "&>>"}
 HERE_DOCUMENT = re.compile(r"""(?<!<)<<(?!<)(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([^\s;&|<>()'"]+))""")
 
@@ -28,6 +28,9 @@ def commands(line):
 
 def files_read(line, cwd):
     """Paths named by cat, head, tail or sed -n. Empty if any command could write or run something else."""
+    # A || chain runs only one side, so no file in it can be credited.
+    if any(match.group(2) == "||" for match in SPLIT.finditer(line)):
+        return []
     found = []
     for command in commands(line):
         if SED.fullmatch(command) or PRINT.fullmatch(command):
