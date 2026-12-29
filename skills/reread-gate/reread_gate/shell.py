@@ -82,6 +82,8 @@ def _sed_spans(start, end, paths, count):
 
 def _span(tool, args):
     """The lines cat, head or tail prints, and the file names it was given."""
+    if tool == "cat":  # no option of cat takes a value, so the word after -n is a file
+        return (1, None), [word for word in args if not word.startswith("-")]
     count, by_bytes, names, at = "10", False, [], 0
     while at < len(args):
         word = args[at]
@@ -94,8 +96,6 @@ def _span(tool, args):
         elif not word.startswith("-"):
             names.append(word)
         at += 1
-    if tool == "cat":
-        return (1, None), names
     if by_bytes or not count.lstrip("+").isdigit() or int(count.lstrip("+")) == 0:  # tail -n 0 prints nothing
         return (1, 0), names
     if tool == "head":
