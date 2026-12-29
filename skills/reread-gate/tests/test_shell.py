@@ -8,7 +8,8 @@ FILE = "/s/r.md"
 
 class Lines(unittest.TestCase):
     def test_the_lines_each_shape_prints(self):
-        for command, span in ((f"cat {FILE}", (1, None)), (f"head -1 {FILE}", (1, 1)), (f"head {FILE}", (1, 10)),
+        for command, span in ((f"cat {FILE}", (1, None)), (f"cat -n {FILE}", (1, None)),
+                              (f"head -1 {FILE}", (1, 1)), (f"head {FILE}", (1, 10)),
                               (f"head -n 5 {FILE}", (1, 5)), (f"head --lines=4 {FILE}", (1, 4)),
                               (f"tail -n +100 {FILE}", (100, None)), (f"tail -20 {FILE}", (-20, None)),
                               (f"tail {FILE}", (-10, None)), (f"sed -n '1,150p' {FILE}", (1, 150)),
