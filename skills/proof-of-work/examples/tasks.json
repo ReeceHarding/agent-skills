@@ -1,0 +1,7 @@
+[
+  {"outcome": "rows", "target": "orders.csv", "revision": "r2"},
+  {"outcome": "totals", "target": "orders.csv", "revision": "r2"},
+  {"outcome": "labels", "target": "chart", "revision": "r2"},
+  {"outcome": "source", "target": "chart", "revision": "r2"},
+  {"outcome": "legend", "target": "chart", "revision": "r2"}
+]
