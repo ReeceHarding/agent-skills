@@ -19,3 +19,9 @@ Resume building only when the observation changes the next move. If neither pred
 A parser fails in CI. Changing the timeout twice did nothing. Compare the exact input bytes for the same fixture in both environments. Different bytes point to fixture preparation. Identical bytes make the parser version a useful next comparison.
 
 Optional: try the [suite-order debugging exercise](examples/suite-order.md) to compare predictions before choosing a fix.
+
+## Optional ordered reduction demonstration
+
+Run `python3 reduce_sequence.py noise configure open noise read reset` from this skill folder. The fictional predicate fails on a read after configuration and opening, unless reset intervenes. It reduces the sequence to `configure open read`. Try removing any one remaining step: the failure no longer reproduces. With `configure open reset read`, the result reports no reproduction.
+
+The tool repeatedly removes a single step only if the same synthetic predicate still fails, preserving relative order. This demonstrates a local minimum (no single remaining deletion works), not the globally shortest sequence or proof of root cause. Real debugging needs a stable predicate and an authorized reproducible environment. The demonstration runs no shell commands and accepts only fixed fictional step names.
