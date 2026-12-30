@@ -20,3 +20,14 @@ Keep the answer short enough to decide from. If only one fact is missing, ask fo
 Keep the current columns and offer a JSON flag. The release fixture for v2 still reads column three. Switching the default simplifies the new client but breaks that fixture. Supporting both adds a test. If the old client has retired, reconsider the default. Next, run both fixtures on a private branch. Publishing is a separate decision.
 
 The name comes from [Leila Hormozi’s Six Inch Putts](https://leilahormozi.com/p/6-inch-putts).
+
+## Optional decision review record
+
+Keep a local JSON list of records, for example:
+
+```json
+[{"id":"columns","choice":"keep columns","evidence":"fixture-v2","trigger":"old client retires","review_on":"2026-12-30","status":"active"}]
+```
+
+From this skill folder run `python3 review_decisions.py decisions.json --as-of 2026-12-30`.
+The reader lists active records due on or before that date (including overdue records), with the original choice, evidence and trigger. Mark replaced decisions `superseded` to exclude them; malformed dates or duplicate IDs are errors. This is a reminder to recheck the evidence, not a new decision or permission to act. No records are changed.
