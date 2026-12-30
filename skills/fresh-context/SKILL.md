@@ -20,3 +20,11 @@ Report the current finding, its source and revision, what changed since handoff 
 A ticket says build 42 shipped. The deployment log shows build 41 serving traffic and 42 still staging. Report 41 as live. Confirm the target environment and release event before attributing a production result to 42.
 
 Optional: try the [stale-check exercise](examples/stale-check.md) before reading its answer.
+
+## Optional source manifest comparison
+
+Capture reviewed source references in a JSON list, e.g. `[{"source":"release","revision":"build-41","decisions":["publish"]}]`.
+Retrieve fresh observations yourself using authorized sources; record their source IDs and revisions in the same format (decision IDs are optional on observations).
+Run `python3 compare_sources.py reviewed.json observed.json` from this skill folder.
+
+The report distinguishes changed, missing, new and unknown (null revision) sources. It flags only decisions supported by changed, missing or unknown reviewed sources; newly observed sources need separate consideration. Duplicate source IDs are rejected. Identical known revisions do not prove every assumption still holds. No source is fetched or changed.
