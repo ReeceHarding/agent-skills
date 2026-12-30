@@ -36,3 +36,9 @@ csv.reader: 3 rows (including header); matches expected: True
 ```
 
 The shortcut splits a quoted comma into two fields and a quoted newline into two rows; the standard reader preserves both and the empty final field. The script checks the full expected rows, not just the count, and exits zero only when the standard reader passes and the shortcut fails. For ordinary CSV with a known dialect, the standard library is sufficient: keep the file's newlines intact and specify the dialect if it differs. Add separate checks for your required columns and values; parsing CSV alone does not validate them.
+
+## Optional acceptance-case comparison
+
+Record the same required case IDs in a JSON list such as `["basic","quoted-cell"]` and each candidate's observations in a separate list such as `[{"case":"basic","result":"pass"}]`. From this skill folder run `python3 compare_cases.py required.json left.json right.json`.
+
+Missing required observations are reported separately from mismatched results; extra cases are not counted as evidence for the required set. Repeated IDs are rejected. A complete tie means both candidates recorded equal results for every required case, not that either is correct. The comparison reads recorded evidence only, runs no candidate and selects no winner.
