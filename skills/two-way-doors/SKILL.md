@@ -17,3 +17,9 @@ Return a short sequence showing what can proceed, what needs a decision and the 
 ## Example
 
 Rebuilding an unpublished search index is reversible if the previous index can be selected again. An alert sent when the index changes still reaches subscribers. Prepare and compare the new index privately. Check the alert settings before any authorized switch.
+
+## Optional rollback dry run
+
+Save three flat JSON objects (scalar values only): before your change, after your change, and the current settings. From this skill folder run `python3 check_rollback.py before.json applied.json current.json`.
+
+Only keys your change touched are classified. A key still at its applied state is restorable; one already at its original state needs no action; a third state is a conflict. An absent key differs from a JSON null. Unrelated edits are ignored. This output is evidence for planning, not a guarantee of safety: recheck the current state immediately before any authorized restore. The tool never writes files or performs a rollback.
