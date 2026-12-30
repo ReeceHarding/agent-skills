@@ -1,0 +1,12 @@
+[
+  {"id": "read-back", "stage": "verified", "covers": [
+    {"outcome": "rows", "target": "orders.csv", "revision": "r2"},
+    {"outcome": "totals", "target": "orders.csv", "revision": "r2"}
+  ]},
+  {"id": "render", "stage": "attempt", "covers": [
+    {"outcome": "labels", "target": "chart", "revision": "r2"}
+  ]},
+  {"id": "old-chart", "stage": "receipt", "covers": [
+    {"outcome": "source", "target": "chart", "revision": "r1"}
+  ]}
+]
