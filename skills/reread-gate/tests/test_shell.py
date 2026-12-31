@@ -45,7 +45,11 @@ class Writes(unittest.TestCase):
                                  ("(echo hi > out.txt)", ["/s/out.txt"]),
                                  ("(echo hi | tee log)", ["/s/log"]),
                                  ("echo hi > out.txt # don't", ["/s/out.txt"]),
-                                 ("echo hi > issue#2.txt", ["/s/issue#2.txt"])):
+                                 ("echo hi > issue#2.txt", ["/s/issue#2.txt"]),
+                                 ("cp a.txt b.txt", ["/s/b.txt"]),
+                                 ("mv a.txt b.txt", ["/s/b.txt"]),
+                                 ("cp -r src dest", ["/s/dest"]),
+                                 ("cp -t out a.txt b.txt", ["/s/out"])):
             self.assertEqual(files_written(command, "/s"), written, command)
 
     def test_reads_and_quoted_arrows_are_not_writes(self):
