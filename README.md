@@ -61,3 +61,5 @@ The code, tests and docs were written with AI coding agents, directed by Reece H
 ## License
 
 MIT
+
+After installing a skill, start a fresh agent session and confirm that the skill is listed or can be invoked before relying on it in a project. If it is not found, check that the whole skill folder was copied and that it sits in the skills folder for the agent you are using.
