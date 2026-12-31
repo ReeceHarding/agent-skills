@@ -61,3 +61,17 @@ The code, tests and docs were written with AI coding agents, directed by Reece H
 ## License
 
 MIT
+
+
+## Community skills
+
+Two contributed skills have already landed:
+
+- [encode-agent-lessons](skills/encode-agent-lessons/) turns a lesson you keep repeating into a durable check, such as a lint rule, a test or a hook, instead of a reminder the agent can forget. Reach for it after the same mistake has happened twice. Its terms are in [LICENSE-MIT](skills/encode-agent-lessons/LICENSE-MIT).
+- [independent-review](skills/independent-review/) reviews a finished change without trusting the maker's own account of it, for example before merging a pull request that an agent wrote and also tested. It contains Apache 2.0 material and MIT additions, so check [LICENSE-APACHE](skills/independent-review/LICENSE-APACHE), [LICENSE-MIT](skills/independent-review/LICENSE-MIT) and [NOTICE-APACHE](skills/independent-review/NOTICE-APACHE) in its folder.
+
+Run the bundled independent-review example from the repository root with Python 3.10 or newer:
+
+```sh
+python3 -I skills/independent-review/scripts/overlap.py skills/independent-review/examples/shared-run.json
+```
