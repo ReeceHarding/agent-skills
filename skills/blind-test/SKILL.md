@@ -20,3 +20,9 @@ Report any prior exposure. If roles shared a context, call this an open test. Ne
 A deduplicator should keep the first record for each ID. Give the builder a simple duplicate. Withhold a separated duplicate whose payload changes. A solution that keeps the last value will return the right count and the wrong record.
 
 For separate sample briefs (public contract, withheld cases, and grading sheet) using a stable sort, see [examples/public-contract.md](examples/public-contract.md), [examples/tester-cases.md](examples/tester-cases.md), and [examples/grading-sheet.md](examples/grading-sheet.md).
+
+## Optional grading history report
+
+Keep fictional result rows as a JSON list, e.g. `[{"candidate":"A","revision":"v1","case":"duplicate","outcome":"fail"}]`. Run `python3 compare_runs.py results.json --revision v2 --case duplicate` from this skill folder (repeat `--case` for each required case).
+
+Comparisons are comparable only if both candidates used the same revision and exact case set. The report also lists candidates lacking the complete requested revision and case set. It retains all original rows and rejects repeated candidate/revision/case combinations instead of overwriting a result; keep repeated runs as distinct records outside this simple one-run-per-revision format. Equal coverage is not proof of successful or independent grading. The tool never changes the history or runs candidates.
